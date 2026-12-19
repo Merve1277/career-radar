@@ -1,0 +1,67 @@
+# HTTP API taslağı
+
+Kök yol /api/v1. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [veri modeli](DATA_MODEL.md) ile aynıdır. Türkçe etiketleri arayüz üretir. Tüm kişisel uçlarda hesap oturumdan alınır.
+
+## Oturum ve kaynaklar
+
+| Yöntem ve yol | Erişim | Başarı |
+|---|---|---|
+| GET /session | Herkes | 200 authenticated ve csrfToken. Önbelleğe alınmaz |
+| GET /auth/login | Herkes | 302 OIDC sağlayıcısına yönlendirme |
+| POST /auth/logout | Üye | 204 oturumu sonlandırır |
+| GET /jobs | Herkes | 200 açık ilan sayfası |
+| GET /jobs/{jobId} | Herkes | 200 ilan özeti, sources ve expiresAt |
+| GET /me/profile | Üye | 200 profil veya boş varsayılanlar |
+| PUT /me/profile | Üye | 200 profilin tamamını değiştirir |
+| DELETE /me/profile | Üye | 204 tercihleri kaldırır |
+| GET /me/tracked-jobs | Üye | 200 takip sayfası, isteğe bağlı status filtresi |
+| PUT /me/tracked-jobs/{jobId} | Üye | 201 yeni veya 200 güncel takip |
+| DELETE /me/tracked-jobs/{jobId} | Üye | 204 takipten çıkarır |
+| GET /me/notifications | Üye | 200 bildirim sayfası, isteğe bağlı unread=true |
+| PUT /me/notifications/{id}/read | Üye | 204 ilk okuma zamanını korur |
+| DELETE /me | Üye | 204 yeniden doğrulanmış oturumla hesabı siler |
+
+OIDC dönüşünü Spring Security yönetir. Giriş sonrası yalnızca uygulama içi göreli yola dön. Yazmalarda X-CSRF-TOKEN başlığı gerekir. Girişten sonra oturum bilgisini yenile. Kişiselleştirilmiş yanıtları paylaşılan önbelleğe koyma. Tarama başlatan herkese açık uç yoktur.
+
+## Arama örneği
+
+GET /api/v1/jobs?q=java&cityCode=35&level=INTERN&workMode=HYBRID&skill=sql&page=0&size=20
+
+Filtreler AND ile birleşir. q en fazla 100 karakterdir. Tekrarlanan skill alanlarının tümü eşleşmelidir. Sayfa sıfırdan başlar, varsayılan boyut 20, üst sınır 50. Listeler items, page, size, hasNext döndürür. İlanlar ilk yayın, takipler güncelleme, bildirimler oluşturulma zamanına göre yeniden eskiye sıralanır. Eşitlikte id azalan sıradadır.
+
+```json
+{
+  "items": [{
+    "id": "9a94fa24-b99c-4708-9fcc-bf93eb124c60",
+    "title": "Java Stajyeri", "company": "Demo Yazılım",
+    "cityCode": "35", "level": "INTERN", "workMode": "HYBRID",
+    "skills": ["java", "sql"], "isDemo": true, "isOpen": true,
+    "firstPublishedAt": "2026-12-01T09:00:00Z",
+    "lastSeenAt": "2026-12-02T09:00:00Z", "isStale": false,
+    "matchScore": null, "matchReasons": []
+  }],
+  "page": 0, "size": 20, "hasNext": false
+}
+```
+
+Detayda sources dizisinin her öğesi name, applyUrl, lastSeenAt taşır. Kapalı ilanda bağlantılar kaldırılır. İçeriği silinmiş kayıtta yalnızca id, isOpen ve isDemo döner. Takip öğesi job, status, updatedAt içerir. Bildirim öğesi id, jobId, score, createdAt, readAt içerir. Eşleşme nedenleri örneğin SKILL:java ve LEVEL:JUNIOR biçimindedir.
+
+## Yazma örnekleri
+
+PUT /me/profile için tüm alanlar gönderilir. Boş tercihler null veya boş dizi olur. Bildirim açmak için en az bir beceri gerekir.
+
+```json
+{"cityCode":"35","level":"JUNIOR","workMode":null,"skills":["java","sql"],"alertsEnabled":true}
+```
+
+PUT /me/tracked-jobs/{jobId} gövdesi `{"status":"APPLIED"}` olur. Aynı isteğin tekrarı yeni satır açmaz. Kapalı ilana yeni takip açılamaz, mevcut takip güncellenebilir.
+
+## Hatalar
+
+application/problem+json kullan. Örnek yanıt aşağıdadır.
+
+```json
+{"type":"about:blank","title":"Bad Request","status":400,"code":"INVALID_FILTER","fields":{"size":"MAX_50"},"requestId":"req-42"}
+```
+
+400 geçersiz alan, 401 oturum eksik veya yeniden giriş gerekli, 403 CSRF ya da yetki hatası, 404 bulunamayan veya başka üyeye ait nesne, 409 kapanmış ilan, 429 hız sınırı ve Retry-After, 503 geçici hizmet kesintisi. Beklenmeyen hata 500 döner. SQL, istisna ayrıntısı veya sağlayıcı yanıtını istemciye aktarma. Kaynak kesintisinde mevcut katalog erişilebiliyorsa 200 ve güncellik bilgisi döndür.

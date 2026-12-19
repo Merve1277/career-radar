@@ -1,0 +1,26 @@
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+application-local.*
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+
+# Build and test output
+target/
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Local database storage
+pgdata/
+
+# Editor and OS files
+.idea/
+*.iml
+.DS_Store

@@ -1,0 +1,37 @@
+# PostgreSQL veri modeli
+
+Bu bir mantıksal şema taslağıdır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
+
+## Hesap ve takip
+
+| Tablo | Alanlar ve kısıtlar |
+|---|---|
+| accounts | issuer, subject birlikte benzersiz. E-posta veya parola tutulmaz |
+| profiles | account_id aynı zamanda birincil anahtar. city_code, level, work_mode isteğe bağlı. skills text[] boş başlayabilir. alerts_enabled varsayılan false, alerts_since ve checked_until isteğe bağlı |
+| tracked_jobs | account_id, job_id birlikte benzersiz. status zorunlu |
+| notifications | account_id, job_id birlikte benzersiz. score 0–100, read_at boşsa okunmamış |
+
+Hesap 0 veya 1 profile, çok sayıda takip ve bildirime sahiptir. Hesap silinince üç tabloda CASCADE uygulanır. Profil silinince tarama durur, takipler ve geçmiş bildirimler kalır. Okunmuş bildirimi tekrar üretme.
+
+Takip durumları SAVED, APPLIED, INTERVIEW, OFFER, REJECTED, WITHDRAWN. Kullanıcı hatasını düzeltebilmesi için durumlar arasında serbest geçiş vardır. İlk kayıt herhangi bir geçerli durumla açılabilir.
+
+## Katalog ve kaynak geçmişi
+
+| Tablo | Alanlar ve kısıtlar |
+|---|---|
+| sources | code benzersiz, kind, is_demo, enabled, permission_ref, review_at, interval_minutes, next_run_at, lease_token, lease_until, last_success_at |
+| ingestion_runs | source_id, started_at, finished_at, status, fetched_count, rejected_count, error_code. Durum RUNNING, SUCCESS, PARTIAL veya FAILED |
+| jobs | is_demo, dedup_key isteğe bağlı, first_published_at, closed_at isteğe bağlı. Dolu anahtarlar için (is_demo, dedup_key) benzersiz |
+| listings | source_id, external_id birlikte benzersiz. job_id, last_seen_run_id, last_seen_at, missing_count, active, title, company, city_code, level, work_mode, skills text[], apply_url, posted_at, expires_at |
+
+Bir kaynak çok sayıda tarama ve ilan kaydı üretir. Bir jobs satırı birden çok listings satırını birleştirir. title ve company zorunlu. Bilinmeyen konum, seviye, çalışma biçimi ve tarihler null olur. Canlı kayıtta geçerli apply_url zorunlu. Demo için null. Kaynak ile ilan ortamı ve taramanın kaynak sahipliği yazma işleminde doğrulanır.
+
+Gösterim ve filtreleme aynı aktif kaynak satırına dayanır. İlanı ve kaynak satırlarını aynı işlemde güncelle. Son aktif kayıt kaybolduğunda closed_at yaz. Saklama izni biten içeriği ve ilgili anahtarı temizle. Takip varsa yalnızca ilan kimliği ve kapalı durumu kalabilir. Takip veya bildirim varken jobs silinmez. Kaynakları kapatarak devreden çıkar.
+
+## Değerler ve sorgular
+
+- level için INTERN, NEW_GRAD, JUNIOR. work_mode için REMOTE, HYBRID, ONSITE. city_code iki haneli Türkiye il kodu, örneğin 35. Kapalı değer kümelerini CHECK ile doğrula.
+- Beceriler tekrarsız, normalize edilmiş en fazla 30 etikettir. Küçük bir eş anlamlılar sözlüğü kullan. Java ve JavaScript ayrı kalır.
+- Açık jobs için (first_published_at DESC, id DESC), listings için (job_id, active), kaynaklar için (enabled, next_run_at), takipler için (account_id, updated_at DESC), bildirimler için (account_id, created_at DESC) indeksleriyle başla.
+- İlk arama normalize başlık ve şirket üzerinde parametreli alt dize sorgusudur. Gerçek sorgu planını ölçmeden ek indeks veya arama servisi ekleme.
+- Tarama günlükleri için öneri 30 gün. Son görülen tarama silinirse last_seen_run_id null olur, last_seen_at korunur. Yedekten dönüş için gereken silme kaydının asgari içeriği ve erişim süresi canlı öncesinde kararlaştırılacak.
