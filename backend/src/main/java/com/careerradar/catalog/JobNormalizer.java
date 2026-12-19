@@ -22,6 +22,14 @@ public class JobNormalizer {
     private static final Set<String> TRACKING_PARAMETERS = Set.of(
             "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "fbclid");
 
+    /** Normalizes transient search results without introducing a catalog deduplication URL. */
+    public NormalizedJob normalizeSearchResult(IncomingJob raw) {
+        if (raw == null || raw.deduplicationUrl() != null) {
+            throw new IllegalArgumentException("INVALID_SEARCH_RECORD");
+        }
+        return normalize(raw);
+    }
+
     NormalizedJob normalize(IncomingJob raw) {
         if (raw == null) {
             throw new IllegalArgumentException("INVALID_RECORD");

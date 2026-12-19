@@ -28,3 +28,7 @@ management:
       group:
         readiness:
           include: readinessState,db
+
+careerradar:
+  jooble:
+    enabled: false

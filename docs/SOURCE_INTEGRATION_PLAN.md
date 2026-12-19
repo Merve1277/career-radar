@@ -22,9 +22,19 @@ Remotive için en fazla 2 planlı tam liste çağrısı/gün başlangıç öneri
 
 Önbellek süresi iki API için de doğrulanmadı. Jooble canlı arama yanıtı dışında kalıcı katalog oluşturma; yalnızca izinli takip referanslarını sakla. Remotive için kısa süreli snapshot süresi, saklama/çıkarma koşulları ve yeniden yayın izni kesinleşene kadar entegrasyon kapalı kalır. İzinli TTL dolduğunda içeriği göstermeyi bırak ve izin süresine uygun sil. Tam API yanıtlarını test fixture, log, dışa aktarım veya başka ilan platformuna dönüştürme.
 
+## M2.2 Jooble adapter sözleşmesi ve test kapsamı
+
+20 Aralık 2026 kontrolü: [resmi REST dokümanı](https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation) ve [Türkiye portalı](https://tr.jooble.org/api/about) bölgesel POST sözleşmesini ve ücretsiz günlük 100 istek kotasını destekler. Uygulamanın request DTO'su keywords, location, page (1 tabanlı) ve ResultOnPage (1–50) alanlarını gönderir. Diğer opsiyonel sağlayıcı filtreleri bu aşamada kullanılmaz.
+
+JoobleHttpClient, yalnız izin kapısından sonra ve güvenli çalışma ortamında çağrılır. JoobleSearchAdapter, JobSearchResult üretir. API anahtarı URL path'inde taşındığı için Spring istemcisi yalnız sabit redacted yolunu görür; gerçek URI sadece son transport katmanında oluşturulur. Hata mesajına cevap gövdesi, gerçek URI veya exception cause eklenmez. Kimlik bilgisi testten veya yapılandırma dosyasından okunmaz. Testler loopback HTTP sunucusu ve rastgele sentetik anahtarlarla çalışır.
+
+Dönüşümde id pozitif long olarak okunur, title ve company ortak JobNormalizer ile temizlenir. location metni korunur; yalnız kesin tanınan Ankara, İstanbul ve İzmir isimleri il koduna dönüşür. Diğer konumlar için il kodu null. Source atfı ve değiştirilmemiş Jooble linki geçici sonuçta tutulur. M2.2, resmi örnekteki https://tr.jooble.org/jdp/{id} biçimini kabul eder; gerçek yanıt pilotunda diğer geçerli link biçimleri değerlendirilmelidir. updated yayın tarihi değildir; postedAt, expiresAt, level, workMode ve skills bilinmeyen alanlardır. Ücret, snippet ve tür alanları DTO tarafından okunabilir fakat ilk sonuç modelinde yayımlanmaz. İzinli alan listesi canlı aktivasyonda kesinleşecektir. Eksik zorunlu alan, hatalı tip, tekrarlı id, geçersiz link, aşırı büyük veya bozuk JSON bütün arama sonucunu INVALID_RESPONSE olarak reddeder. Geçerli boş arama başarılıdır.
+
+80 istek/gün bütçesi V4 ile PostgreSQL'de saklanır ve atomik rezerve edilir. 401/403 kaynak için erişim engeli kaydeder. 429 en az UTC gün sonuna kadar yeni denemeyi engeller, daha uzun geçerli Retry-After dikkate alınır (saniye veya HTTP tarih). Ağ/timeout/5xx hata kodları kontrollüdür; otomatik retry yoktur. Süreli lease, zamanlayıcı ve HTTP çağrılarını yeniden deneme politikası bu teslimin dışında kalır.
+
 ## Kimlik bilgileri
 
-Gerçek API anahtarı yalnız sunucu çalışma ortamındaki environment variable (ör. JOOBLE_API_KEY) üzerinden sağlanır. Git, örnek yapılandırma, frontend ortamı, Docker imajı, rapor, CI çıktısı ve ekran görüntüsünde anahtar bulunmaz. API anahtarı URL path'inde geçtiğinden HTTP wire logging, erişim günlükleri, exception, metrik etiketi ve tracing içinde tüm gizli path maskelenmeli. Kaynak ayarı kapalıysa anahtar aranmaz. Testte yalnız kurgusal değer kullanılır. Remotive açık API için anahtar yoktur.
+Gerçek API anahtarı yalnız sunucu çalışma ortamındaki environment variable (ör. JOOBLE_API_KEY) üzerinden sağlanır. Git, örnek yapılandırma, frontend ortamı, Docker imajı, rapor, CI çıktısı ve ekran görüntüsünde anahtar bulunmaz. API anahtarı URL path'inde geçtiğinden HTTP wire logging, erişim günlükleri, exception, metrik etiketi ve tracing içinde tüm gizli path maskelenmeli. Kaynak ayarı kapalıysa anahtar aranmaz. Mevcut Compose backend ortamına gerçek anahtarı aktarmaz. Yalnız ayrı onay ve izin teyidinden sonra yeni Türkiye anahtarı backend environment variable olarak enjekte edilebilir. Testte yalnız kurgusal değer kullanılır. Remotive açık API için anahtar yoktur.
 
 ## İzin ve pilot kontrolü
 

@@ -1,6 +1,6 @@
 # PostgreSQL veri modeli
 
-M1 V1 temeli ve M2.1 V2/V3 katalog şeması uygulanmıştır. Hesap, takip ve bildirim tabloları halen mantıksal taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
+M1 V1 temeli, M2.1 V2/V3 katalog şeması ve M2.2 V4 Jooble istek durumu uygulanmıştır. Hesap, takip ve bildirim tabloları halen mantıksal taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
 
 ## Hesap ve takip
 
@@ -29,7 +29,7 @@ Bir kaynak çok sayıda tarama ve ilan kaydı üretir. Bir jobs satırı birden 
 
 Gösterim ve filtreleme aynı aktif kaynak satırına dayanır. İlanı ve kaynak satırlarını aynı işlemde güncelle. Son aktif kayıt kaybolduğunda closed_at yaz. Saklama izni biten içeriği ve ilgili anahtarı temizle. Takip varsa yalnızca ilan kimliği ve kapalı durumu kalabilir. Takip veya bildirim varken jobs silinmez. Kaynakları kapatarak devreden çıkar.
 
-Manuel takip satırlarında jobs yabancı anahtarı yoktur; sahiplik account_id ile doğrulanır. Takip durumları ortak enum kullanır. Jooble için yalnız günlük kota sayacı saklanır (source_id, utc_date benzersiz, request_count >= 0); atomik artış bütçeyi aşamaz. İzinli cache ve takip referansı saklama kuralları sağlayıcı koşullarıyla kesinleşir. Manuel kayıt bağlantısı kullanıcı girdisidir ve sunucu bu URL'yi çağırmaz.
+Manuel takip satırlarında jobs yabancı anahtarı yoktur; sahiplik account_id ile doğrulanır. Takip durumları ortak enum kullanır. Jooble için V4 jooble_request_state tablosu kaynak başına tek satır tutar. source_id birincil/yabancı anahtar, utc_date aktif UTC günü, request_count 0–80, blocked_until ve access_denied alanlarıdır. Atomik upsert günlük bütçeyi aşamaz. UTC günü ilerlediğinde sayaç sıfırlanır, engel süresi ve erişim reddi korunur. Jooble sonuçları ve API anahtarı bu tabloda veya katalogda saklanmaz. İzinli cache ve takip referansı saklama kuralları sağlayıcı koşullarıyla kesinleşir. Manuel kayıt bağlantısı kullanıcı girdisidir ve sunucu bu URL'yi çağırmaz.
 
 ## Değerler ve sorgular
 

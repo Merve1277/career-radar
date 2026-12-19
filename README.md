@@ -2,7 +2,7 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M1 geliştirme ortamı ve M2.1 sentetik katalog/veri toplama temeli. İlan arayüzleri ve canlı kaynaklar sonraki aşamalardadır.
+**Durum** — M1 geliştirme ortamı, M2.1 sentetik katalog ve M2.2 Jooble Türkiye arama adaptörü. Jooble entegrasyonu varsayılan olarak kapalıdır. İlan arayüzleri ve yetkili canlı kullanım sonraki aşamalardadır.
 
 ## Belgeler
 
@@ -68,11 +68,23 @@ Normal açılışta Flyway V2 ve V3 migration'ları kaynak kayıt defterini ve k
 CAREERRADAR_INGESTION_DEMO_RUN=true docker compose up -d --build --wait
 ```
 
-İki sentetik kaynak (DEMO_JSON ve DEMO_FEED) toplam 20 kaynak kaydı ve 17 benzersiz ilan üretir. İlanlar kurgusaldır, başlık/şirket ve is_demo alanı ile etiketlenmiştir, gerçek başvuru bağlantısı içermez. Tekrar başlatma aynı kayıt kimliklerini korur. Normal başlatmaya dönmek için docker compose up -d komutu kullanılır. Zamanlayıcı, canlı HTTP adaptörü ve ilan API/UI bu aşamada yoktur.
+İki sentetik kaynak (DEMO_JSON ve DEMO_FEED) toplam 20 kaynak kaydı ve 17 benzersiz ilan üretir. İlanlar kurgusaldır, başlık/şirket ve is_demo alanı ile etiketlenmiştir, gerçek başvuru bağlantısı içermez. Tekrar başlatma aynı kayıt kimliklerini korur. Normal başlatmaya dönmek için docker compose up -d komutu kullanılır. Zamanlayıcı ve ilan API/UI bu aşamada yoktur.
+
+## M2.2 Jooble Türkiye adaptörü (kapalı)
+
+20 Aralık 2026 tarihinde [Jooble Türkiye API portalı](https://tr.jooble.org/api/about), [REST sözleşmesi](https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation) ve [bağlantı rehberi](https://help.jooble.org/en/support/solutions/articles/60000922689-how-to-connect-to-the-jooble-rest-api-after-receiving-the-key) yeniden incelendi. Jooble'ın arama sonuçları tam katalog kapsamı sayılmaz. Adaptör ayrı bir JobSearchAdapter olarak geliştirilmiştir, mevcut sentetik ingestion servisine bağlanmaz ve PostgreSQL ilan tablolarına canlı sonuç yazmaz.
+
+- CAREERRADAR_JOOBLE_ENABLED varsayılan false. Kapalı durumda JoobleSearchAdapter bean'i oluşmaz ve anahtar aranmaz.
+- Kaynak kayıt defterinde JOOBLE_TR halen kapalı ve PERMISSION_REQUIRED. Gelecekteki aktivasyon için VERIFIED, enabled, belgelenmiş permission_ref ve geçerli review_at gerekir.
+- Yetkilendirme sonrasında yalnız yeni, izinli Türkiye API anahtarı backend process environment değişkeni JOOBLE_API_KEY üzerinden sağlanabilir. Mevcut Compose dosyası anahtarı container'a aktarmaz. İzin sonrası dağıtım ortamı bu değişkeni güvenli çalışma anı yapılandırması ile sağlayacaktır. Örnek dosyada değer boştur.
+- M2.2'de canlı çağrı yapan HTTP ucu, zamanlanmış görev veya başlangıç tetikleyicisi yoktur. Testlerde yalnızca yerel loopback HTTP sunucusu ve her test için üretilen sentetik anahtar kullanılır.
+- İstemci 5 saniye bağlantı ve 20 saniye yanıt süresi, 1 MiB yanıt boyutu sınırı, günlük 80 istek uygulama bütçesi ve yönlendirme yasağı uygular. 401/403 kalıcı erişim engeli, 429 en az bir sonraki UTC gece yarısına kadar bekleme oluşturur. Daha uzun geçerli Retry-After süresi korunur. Otomatik retry yoktur.
+- Anahtar yalnız son HTTP transport katmanındaki URL path'ine eklenir. Spring istemcisi sabit redacted yolunu görür, observation kapalıdır. Hatalar sabit hata kodundan oluşur. JDK HTTP/TLS debug logging etkinse istek reddedilir. Yerel ve üretim ortamında HTTP wire logging, tracing ve dış ajanların HTTP URL kaydı kapalı kalmalıdır.
+- Jooble'da gösterim, kaynak atfı, saklama/önbellek süreleri, kişisel takip referansı ve sağlayıcı koşulları kesinleşmeden canlı istek yapılmayacak. [Entegrasyon planı](docs/SOURCE_INTEGRATION_PLAN.md) aktivasyon gereksinimlerini içerir.
 
 ## Test ve derleme
 
-PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1 entegrasyon testleri ayrıca m2_integration adlı ayrı Flyway şemasında çalışır ve burada yalnız sentetik kayıtları temizler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
+PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1 ve Jooble kota entegrasyon testleri sırasıyla m2_integration ve jooble_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
 
 ## Sürüm tercihleri
 
