@@ -19,6 +19,8 @@ Bunlar kullanıcı görüşmeleriyle henüz doğrulanmamış varsayımlar. İlk 
 3. **Takip.** Kullanıcı oturum açınca kaldığı ilana döner. İlanı kaydeder, dışarıda başvurduktan sonra durumunu elle değiştirir. Bağlantıya tıklamak durumu değiştirmez. Kapanan ilan takip listesinde işaretlenir. Takibi silmek dış başvuruyu etkilemez.
 4. **Kişiselleştirme.** Üye isteğe bağlı tercihlerini girer, puanı ve nedenlerini görür. Bildirimleri açarsa yeni ve güçlü eşleşmeleri uygulama içinde okur. Tercihlerini silebilir ve bildirimleri kapatabilir.
 
+5. **Kaynak rehberi ve manuel takip.** Ziyaretçi kurumları kategoriye göre bulur ve resmi bağlantıyı açar. Üye dış ilan bağlantısını, kısa başlığı, şirketi ve durumunu elle kaydedebilir. Kişisel kayıtlar yalnız sahibine görünür. İzinli canlı API sonuçları anonim ziyaretçiye kaynak atfıyla sunulur.
+
 ## Kapsam sınırları
 
 Türkçe arayüz, özgün dilinde ilanlar, Türkiye konumlu veya Türkiye’den çalışmaya açık olduğu belirtilen fırsatlar. Kapsam dışı olduğu kesin ilanlar alınmaz. Coğrafi uygunluğu belirsiz uzaktan ilanlar inceleme bekler. İlk sürümde ilan başına tek konum ve tek güncel takip durumu desteklenir.
@@ -29,4 +31,4 @@ CV yükleme, otomatik başvuru, işveren paneli, ücretli özellikler, yapay zek
 
 ## Açık kararlar
 
-Öğrencilerin hangi filtreleri önce kullandığı, yeterli yerel ilan sunan izinli kaynaklar ve tercih edilen giriş sağlayıcısı doğrulanacak. İlk testlerde filtre kullanımını gözlemle, kaynak başına uygun ilan sayısını ölç. İkinci canlı kaynak doğrulanmadan çok kaynaklı canlı kapsam vaat etme.
+Öğrencilerin hangi filtreleri önce kullandığı, yeterli yerel ilan sunan izinli kaynaklar ve tercih edilen giriş sağlayıcısı doğrulanacak. İlk testlerde filtre kullanımını gözlemle, kaynak başına uygun ilan sayısını ölç. [Kaynak entegrasyon planı](SOURCE_INTEGRATION_PLAN.md) Jooble Türkiye ve Remotive önceliğini belirler. En az bir izinli canlı API hedeflenir. İkinci canlı kaynak doğrulanmadan çok kaynaklı canlı kapsam vaat etme.

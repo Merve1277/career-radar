@@ -10,6 +10,8 @@ Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek 
 - [Mimari](docs/ARCHITECTURE.md) — Modüller, veri toplama, eşleştirme ve işletim
 - [Veri modeli](docs/DATA_MODEL.md) — Tablolar, ilişkiler ve bütünlük kuralları
 - [API tasarımı](docs/API_DESIGN.md) — İstekler, yanıtlar ve hata davranışları
+- [Kaynak araştırması](docs/JOB_SOURCES.md) — Resmi kanallar ve izin durumu
+- [Kaynak entegrasyon planı](docs/SOURCE_INTEGRATION_PLAN.md) — Adaylar, izin ve demo planı
 - [Yol haritası](docs/ROADMAP.md) — Teslim sırası ve kabul testleri
 - [Çalışma kuralları](AGENTS.md) — Dil, güvenlik ve değişiklik yönetimi
 

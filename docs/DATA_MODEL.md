@@ -9,9 +9,10 @@ Bu bir mantıksal şema taslağıdır. Birincil anahtar id UUID, zamanlar UTC an
 | accounts | issuer, subject birlikte benzersiz. E-posta veya parola tutulmaz |
 | profiles | account_id aynı zamanda birincil anahtar. city_code, level, work_mode isteğe bağlı. skills text[] boş başlayabilir. alerts_enabled varsayılan false, alerts_since ve checked_until isteğe bağlı |
 | tracked_jobs | account_id, job_id birlikte benzersiz. status zorunlu |
+| manual_tracked_jobs | account_id, title, company, apply_url, status. Başlık ve bağlantı zorunlu, şirket isteğe bağlı. (account_id, apply_url) benzersiz |
 | notifications | account_id, job_id birlikte benzersiz. score 0–100, read_at boşsa okunmamış |
 
-Hesap 0 veya 1 profile, çok sayıda takip ve bildirime sahiptir. Hesap silinince üç tabloda CASCADE uygulanır. Profil silinince tarama durur, takipler ve geçmiş bildirimler kalır. Okunmuş bildirimi tekrar üretme.
+Hesap 0 veya 1 profile, çok sayıda takip ve bildirime sahiptir. Hesap silinince profiles, tracked_jobs, manual_tracked_jobs ve notifications tablolarında CASCADE uygulanır. Profil silinince tarama durur, takipler ve geçmiş bildirimler kalır. Okunmuş bildirimi tekrar üretme.
 
 Takip durumları SAVED, APPLIED, INTERVIEW, OFFER, REJECTED, WITHDRAWN. Kullanıcı hatasını düzeltebilmesi için durumlar arasında serbest geçiş vardır. İlk kayıt herhangi bir geçerli durumla açılabilir.
 
@@ -27,6 +28,8 @@ Takip durumları SAVED, APPLIED, INTERVIEW, OFFER, REJECTED, WITHDRAWN. Kullanı
 Bir kaynak çok sayıda tarama ve ilan kaydı üretir. Bir jobs satırı birden çok listings satırını birleştirir. title ve company zorunlu. Bilinmeyen konum, seviye, çalışma biçimi ve tarihler null olur. Canlı kayıtta geçerli apply_url zorunlu. Demo için null. Kaynak ile ilan ortamı ve taramanın kaynak sahipliği yazma işleminde doğrulanır.
 
 Gösterim ve filtreleme aynı aktif kaynak satırına dayanır. İlanı ve kaynak satırlarını aynı işlemde güncelle. Son aktif kayıt kaybolduğunda closed_at yaz. Saklama izni biten içeriği ve ilgili anahtarı temizle. Takip varsa yalnızca ilan kimliği ve kapalı durumu kalabilir. Takip veya bildirim varken jobs silinmez. Kaynakları kapatarak devreden çıkar.
+
+Manuel takip satırlarında jobs yabancı anahtarı yoktur; sahiplik account_id ile doğrulanır. Takip durumları ortak enum kullanır. Jooble için yalnız günlük kota sayacı saklanır (source_id, utc_date benzersiz, request_count >= 0); atomik artış bütçeyi aşamaz. İzinli cache ve takip referansı saklama kuralları sağlayıcı koşullarıyla kesinleşir. Manuel kayıt bağlantısı kullanıcı girdisidir ve sunucu bu URL'yi çağırmaz.
 
 ## Değerler ve sorgular
 
