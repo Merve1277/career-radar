@@ -2,7 +2,7 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M1 geliştirme ortamı ve sistem sağlık kontrolü. Ürün özellikleri sonraki aşamalarda geliştirilecektir.
+**Durum** — M1 geliştirme ortamı ve M2.1 sentetik katalog/veri toplama temeli. İlan arayüzleri ve canlı kaynaklar sonraki aşamalardadır.
 
 ## Belgeler
 
@@ -60,9 +60,19 @@ npm run dev
 
 [Frontend geliştirme sunucusu](http://localhost:5173) readiness isteğini localhost:8080'e vekiller. Özel backend portu kullanıyorsanız BACKEND_URL ortam değişkenini ayarlayın. Tam Compose çalıştırmasında frontend ve backend aynı kökenden sunulur.
 
+## M2.1 sentetik veri toplama
+
+Normal açılışta Flyway V2 ve V3 migration'ları kaynak kayıt defterini ve katalog tablolarını hazırlar. Dış kaynakların tamamı kapalıdır; otomatik veri toplama çalışmaz. Yalnız yerel demo verisini açıkça yüklemek için depo kökünde:
+
+```sh
+CAREERRADAR_INGESTION_DEMO_RUN=true docker compose up -d --build --wait
+```
+
+İki sentetik kaynak (DEMO_JSON ve DEMO_FEED) toplam 20 kaynak kaydı ve 17 benzersiz ilan üretir. İlanlar kurgusaldır, başlık/şirket ve is_demo alanı ile etiketlenmiştir, gerçek başvuru bağlantısı içermez. Tekrar başlatma aynı kayıt kimliklerini korur. Normal başlatmaya dönmek için docker compose up -d komutu kullanılır. Zamanlayıcı, canlı HTTP adaptörü ve ilan API/UI bu aşamada yoktur.
+
 ## Test ve derleme
 
-PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel veritabanı kullanın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
+PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1 entegrasyon testleri ayrıca m2_integration adlı ayrı Flyway şemasında çalışır ve burada yalnız sentetik kayıtları temizler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
 
 ## Sürüm tercihleri
 

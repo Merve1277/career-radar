@@ -18,18 +18,30 @@ Arayüz filtreleri URL’de tutar, formları ve yükleniyor, boş, hata durumlar
 | notifications | Yeni eşleşmeler, okundu bilgisi | identity, catalog, matching |
 | web | HTTP sözleşmesi, kişiselleştirilmiş sonuçları birleştirme | İlgili servisler |
 
-Her modül kendi tablolarına yazar. Diğer modüller yalnızca açık servisleri çağırır. Web katmanı persistence nesnesi döndürmez. Spring Data JPA ve Flyway ile başla. Akışlarda ağ çağrısını veritabanı işlemi dışında tut.
+Her modül kendi tablolarına yazar. Diğer modüller yalnızca açık servisleri çağırır. Web katmanı persistence nesnesi döndürmez. M2.1, M1’de mevcut olan Spring JDBC (JdbcTemplate) ve Flyway ile uygulanır. PostgreSQL upsert, kısıt ve işlem kilitleri nedeniyle bu aşamada ek ORM bağımlılığı eklenmez. Akışlarda ağ çağrısını veritabanı işlemi dışında tut.
 
 ## Kaynak kabulü ve toplama
 
 19 Aralık 2026 kaynak araştırmasında yeniden yayın izni doğrulanmış canlı kaynak bulunmadı. [Kaynak entegrasyon planı](SOURCE_INTEGRATION_PLAN.md) canlı adaptörlerin onay kapısını ve dönüşümlerini tanımlar. Her kaynak varsayılan olarak kapalıdır. Etkinleştirmeden önce API veya feed sahibi, izin kanıtı, izinli alanlar, gösterim ve atıf koşulları, saklama süresi, kota, silme yükümlülüğü ve yeniden inceleme tarihini kaydet. Erişilebilirlik tek başına izin değildir. Süresi dolan veya iptal edilen kaynağı durdur, gösterimden çıkar ve gerektiğinde verisini sil. Oturum çerezi devralma, CAPTCHA aşma veya izinsiz tarama yok.
 
-JobSourceAdapter.fetch(cursor, limit) bir sayfa kayıt, nextCursor ve tamamlanma bilgisi döndürür. Her kayıt externalId, title, company, location, level, workMode, skills, applyUrl, postedAt ve varsa expiresAt taşır. Sağlayıcıya özel alanları adaptör dönüştürür. İlk iki adaptör sentetik JSON ve sentetik feed okur. Canlı bağlantı ayrı yapılandırılır. Yalnızca onaylı HTTPS hedeflerine çık, yönlendirmeleri kapat, yanıt boyutunu sınırla. HTML yerine düz metin göster.
+JobSourceAdapter.fetch(cursor, limit) bir sayfa kayıt, nextCursor ve tamamlanma bilgisi döndürür. Her kayıt externalId, title, company, location, level, workMode, skills, applyUrl, postedAt ve varsa expiresAt taşır. Sağlayıcıya özel alanları adaptör dönüştürür. M2.1’de tek SyntheticJobSourceAdapter uygulamasının iki ayrı yerel fixture örneği kullanılır (DEMO_JSON ve DEMO_FEED). Gerçek JSON/RSS ayrıştırıcıları ve ağ erişimi ertelenmiştir. Canlı bağlantı ayrı yapılandırılır. Yalnızca onaylı HTTPS hedeflerine çık, yönlendirmeleri kapat, yanıt boyutunu sınırla. HTML yerine düz metin göster.
+
+Aşağıdaki otomatik tarama/HTTP davranışları M2.2 ve sonrası için planlanmıştır; M2.1 kapsamı aşağıda ayrıca tanımlanır.
 
 1. Spring Scheduler her dakika zamanı gelen kaynakları bulur. Varsayılan aralık altı saat, sağlayıcı sınırı önceliklidir. Kaynak satırını atomik olarak süreli kilitle. Kilidi yenile ve yazarken sahiplik belirtecini kontrol et. Süresi dolan çalışmayı başarısız işaretle.
 2. Zamanlanmış katalog taraması yalnızca küçük, tam liste sunan kaynakları destekler. Sayfaları sırayla al. Bağlantı için 5, yanıt için 20 saniye sınırı koy. Ağ ve 5xx hatalarında gecikmeyi artırarak en fazla iki tekrar yap. 429 için Retry-After süresini bekle. 401/403 durumunda kaynağı durdur ve işletmeciye bildir.
 3. Geçerli kayıtları kısa işlemlerle güncelle. Hatalı kayıtların yalnızca nedenini ve sayısını kaydet. Tekrarlanan imleç, eksik sayfa, geçersiz kayıt veya beklenmedik boş liste varsa çalışmayı eksik say. Sonraki çalışmayı baştan başlat. Eksik taramada kayıp ilan sayacını artırma.
 4. Açık kapanış veya süre sonu kaynağı pasif yapar. Aksi halde iki ardışık başarılı tam taramada bulunmayan kayıt pasif olur. Son başarı iki aralığı aşarsa güncellik uyarısı göster. Yalnızca gösterim izni süren aktif kayıtları listele.
+
+## M2.1 uygulanan katalog ve ingestion sınırları
+
+- catalog modülü SourceRegistry, SourceRepository, JobRepository, ListingRepository, JobNormalizer ve CatalogService ile sources, jobs, listings tablolarını yönetir. ingestion modülü JobSourceAdapter, JobPage, IngestionService ve IngestionRunRepository ile çalışmaları yönetir. Katalog sınıfları ingestion repository'lerine erişmez.
+- Kaynak kaydında VERIFIED, MANUAL_ONLY, PERMISSION_REQUIRED, UNVERIFIED durumları vardır. Araştırılan 33 gerçek kaynağın hepsi kapalıdır. Yalnız iki VERIFIED/SYNTHETIC kaynak için dahili fixture izni vardır. IngestionService gerçek kaynakları, registry'de izin verilmiş olsa dahi M2.1'de reddeder.
+- Varsayılan açılış sadece migrations uygular. Açıkça careerradar.ingestion.demo-run=true verildiğinde ApplicationRunner iki yerel snapshot okur. HTTP veya zamanlanmış tetikleyici yoktur.
+- Adaptör sayfa başına en fazla 100 kayıt, en fazla 20 sayfa alır. Eksik, tekrarlanan, geçersiz cursor ve beklenmedik boş snapshot güvenli hata kodları üretir. Tam olmayan ve hatalı kayıt içeren çalışmalarda eksik ilan sayacı artmaz. Hatalı kaydın ham içeriği loglanmaz.
+- Her kaynak için RUNNING satırına kısmi benzersiz indeks uygulanır. Fetch veritabanı işlemi dışında gerçekleşir. Küçük snapshot yazımı kısa transaction ve PostgreSQL advisory transaction lock ile seri hale gelir. Katalog değişiklikleri ve ingestion sonucu aynı transaction'da tamamlanır; yazma hatasında geri alınır ve çalışma FAILED olarak işaretlenir.
+- Sonuçlarda fetched, accepted, rejected ve errorCode kaydedilir. SUCCESS, PARTIAL, FAILED durumları yanında RUNNING izlenebilir. Başarısız veya boş snapshot ilan kapatmaz; iki başarılı tam taramada kaybolan kaynak kaydı pasifleşir. Açıkça verilen expiry tarihi değerlendirilir. Son aktif kaynak kapanınca ilan kapanır.
+- Çalışma sırasında süreç çökerse RUNNING satırı kalabilir. Lease süresi, sahiplik belirteci, kurtarma politikası, zamanlayıcı, HTTP retry/Retry-After ve izin iptali işlemleri M2.2 için ertelenmiştir. Bu sınırlama nedeniyle M2.1 yalnız kontrollü yerel sentetik kullanım içindir.
 
 ## Arama tabanlı kaynak ve kişisel takip
 
@@ -37,7 +49,7 @@ Jooble gibi arama API'leri için ingestion modülünde ayrı canlı sorgu arayü
 
 ## Tekilleştirme
 
-Önce (sourceId, externalId) ile aynı kaydı güncelle. Kaynaklar arasında yalnızca aynı ortamda, aynı normalize şirket ve aynı ilana özgü kalıcı başvuru URL’si varsa birleştir. URL’de host adını küçült, yalnızca bilinen izleme parametrelerini çıkar, ilan kimliği taşıyan parametreleri koru. Genel kariyer bağlantısı veya belirsiz anahtarda ayrı tut. Şirket ve başlıkta Unicode normalizasyonu, Türkçe harf dönüşümü ve boşluk sadeleştirmesi uygula. Benzer başlık tek başına yeterli değildir.
+Önce (sourceId, externalId) ile aynı kaydı güncelle. Kaynaklar arasında yalnızca aynı ortamda, aynı normalize şirket ve aynı ilana özgü kalıcı başvuru URL’si varsa birleştir. URL’de host adını küçült, yalnızca bilinen izleme parametrelerini çıkar, ilan kimliği taşıyan parametreleri koru. M2.1 yalnız https ve .invalid host altında /jobs/{id} biçimindeki tekil fixture URL’lerini dedup anahtarına dönüştürür. Başvuru URL’si demo listing satırına yazılmaz. SHA-256 anahtarı normalize şirket ve karşılaştırılabilir URL’den oluşur. Kimlik değişirse kaydı reddet, eski ilişkiyi koru. Genel kariyer bağlantısı veya belirsiz anahtarda ayrı tut. Şirket ve başlıkta Unicode normalizasyonu, Türkçe harf dönüşümü ve boşluk sadeleştirmesi uygula. Benzer başlık tek başına yeterli değildir.
 
 Benzersiz anahtar çakışmasında mevcut ilanı tekrar oku. En son doğrulanan aktif kaydı göster, eşitlikte kaynak kimliğini kullan. Tüm geçerli atıfları koru. Son kaynak kapanırsa ilan kapanır. Yeniden açılırsa takipler korunur. Kimliği çelişen güncellemeyi incelemeye ayır.
 

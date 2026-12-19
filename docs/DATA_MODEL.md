@@ -1,6 +1,6 @@
 # PostgreSQL veri modeli
 
-Bu bir mantıksal şema taslağıdır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
+M1 V1 temeli ve M2.1 V2/V3 katalog şeması uygulanmıştır. Hesap, takip ve bildirim tabloları halen mantıksal taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
 
 ## Hesap ve takip
 
@@ -20,12 +20,12 @@ Takip durumları SAVED, APPLIED, INTERVIEW, OFFER, REJECTED, WITHDRAWN. Kullanı
 
 | Tablo | Alanlar ve kısıtlar |
 |---|---|
-| sources | code benzersiz, kind, is_demo, enabled, permission_ref, review_at, interval_minutes, next_run_at, lease_token, lease_until, last_success_at |
-| ingestion_runs | source_id, started_at, finished_at, status, fetched_count, rejected_count, error_code. Durum RUNNING, SUCCESS, PARTIAL veya FAILED |
+| sources | code benzersiz, name, kind, official_url, status, is_demo, enabled, permission_ref, researched_at, review_at, interval_minutes, next_run_at, last_success_at |
+| ingestion_runs | source_id, started_at, finished_at, status, fetched_count, accepted_count, rejected_count, error_code. Durum RUNNING, SUCCESS, PARTIAL veya FAILED |
 | jobs | is_demo, dedup_key isteğe bağlı, first_published_at, closed_at isteğe bağlı. Dolu anahtarlar için (is_demo, dedup_key) benzersiz |
-| listings | source_id, external_id birlikte benzersiz. job_id, last_seen_run_id, last_seen_at, missing_count, active, title, company, city_code, level, work_mode, skills text[], apply_url, posted_at, expires_at |
+| listings | source_id, external_id birlikte benzersiz. job_id, is_demo, last_seen_run_id, last_seen_at, missing_count, active, title, company, normalized_title, normalized_company, city_code, level, work_mode, skills text[], apply_url, posted_at, expires_at |
 
-Bir kaynak çok sayıda tarama ve ilan kaydı üretir. Bir jobs satırı birden çok listings satırını birleştirir. title ve company zorunlu. Bilinmeyen konum, seviye, çalışma biçimi ve tarihler null olur. Canlı kayıtta geçerli apply_url zorunlu. Demo için null. Kaynak ile ilan ortamı ve taramanın kaynak sahipliği yazma işleminde doğrulanır.
+Bir kaynak çok sayıda tarama ve ilan kaydı üretir. Bir jobs satırı birden çok listings satırını birleştirir. title ve company zorunlu. Bilinmeyen konum, seviye, çalışma biçimi ve tarihler null olur. Canlı kayıtta geçerli apply_url zorunlu. Demo için null. Kaynak ile ilan ortamı ve taramanın kaynak sahipliği birleşik yabancı anahtarlarla veritabanında doğrulanır. sources durum CHECK kısıtı ve izin_ref kuralıyla yetkisiz kaynak açılmasını engeller. V3, 33 kapalı gerçek araştırma kaynağı ve iki dahili VERIFIED/SYNTHETIC kaynak sağlar. researched_at araştırma tarihi, review_at ilerideki izin inceleme tarihidir. RUNNING için kaynak başına kısmi benzersiz indeks vardır. Lease alanları M2.2 migration ile eklenecektir. Job first_published_at katalogda ilk görünme anıdır; sağlayıcının posted_at alanı ayrı saklanır.
 
 Gösterim ve filtreleme aynı aktif kaynak satırına dayanır. İlanı ve kaynak satırlarını aynı işlemde güncelle. Son aktif kayıt kaybolduğunda closed_at yaz. Saklama izni biten içeriği ve ilgili anahtarı temizle. Takip varsa yalnızca ilan kimliği ve kapalı durumu kalabilir. Takip veya bildirim varken jobs silinmez. Kaynakları kapatarak devreden çıkar.
 

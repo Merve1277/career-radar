@@ -10,9 +10,13 @@ Java ve Spring Boot için uyumlu desteklenen sürümleri seç ve sabitle. Maven 
 
 ## M2 — Sentetik katalog ve veri toplama
 
-Katalog şemasını, iki yerel adaptörü, zamanlayıcıyı ve tekilleştirmeyi kur. Bu sırada [kaynak entegrasyon planındaki](SOURCE_INTEGRATION_PLAN.md) izin ve pilot kriterlerini uygula. Jooble Türkiye birinci, Remotive ikinci canlı adaydır. Anahtar ve izin teyidi sonrasında ilk izinli API pilotunu başlat. Bekleme sırasında sentetik fixture testleri bağımsız ilerleyebilir. Jooble sonuçları tam katalog kabul edilmez; sorguda görünmeme kapanışa yol açmaz.
+**M2.1 — Katalog ve sentetik ingestion temeli.** Job/JobListing/JobSource modelleri, PostgreSQL JDBC repository'leri, V2/V3 migration, kaynak registry, adaptör sözleşmesi, iki sentetik fixture, elle/opt-in başlatılan snapshot ingestion, normalizasyon, tekilleştirme, run geçmişi ve hata kodları.
 
-**Kabul** — PostgreSQL Testcontainers üzerinde her biri 10 kayıt içeren iki kaynakta üç ortak ilan 17 sonuç verir. İkinci tarama sayıyı değiştirmez. Farklı başvuru kimlikleri korunur. İki eşzamanlı tetiklemeden biri kilidi alır. Eksik sayfa ilan kapatmaz. Tam liste kaynaklarında iki başarılı taramada kaybolan kayıt pasifleşir. Jooble sorgusunda görünmeme ilanı kapatmaz. Sahte HTTP sunucusuyla 429, 403 ve zaman aşımı davranışı doğrulanır.
+**M2.2 — Zamanlama ve dayanıklılık (sonraki onay).** Zamanlayıcı, süreli lease ve süreç kesintisinden kurtarma, HTTP adaptör sözleşme testleri ve retry davranışları. Canlı API erişimi ayrı kaynak izinleri doğrulandıktan sonra ele alınır.
+
+M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıyı ve tekilleştirmeyi kur. Bu sırada [kaynak entegrasyon planındaki](SOURCE_INTEGRATION_PLAN.md) izin ve pilot kriterlerini uygula. Jooble Türkiye birinci, Remotive ikinci canlı adaydır. Anahtar ve izin teyidi sonrasında ilk izinli API pilotunu başlat. Bekleme sırasında sentetik fixture testleri bağımsız ilerleyebilir. Jooble sonuçları tam katalog kabul edilmez; sorguda görünmeme kapanışa yol açmaz.
+
+**Kabul** — Gerçek izole PostgreSQL test veritabanı üzerinde her biri 10 kayıt içeren iki kaynakta üç ortak ilan 17 sonuç verir. İkinci tarama sayıyı değiştirmez. Farklı başvuru kimlikleri korunur. İki eşzamanlı tetiklemeden biri kilidi alır. Eksik sayfa ilan kapatmaz. Tam liste kaynaklarında iki başarılı taramada kaybolan kayıt pasifleşir. Jooble sorgusunda görünmeme ilanı kapatmaz. M2.1’de sentetik hata kodları (RATE_LIMITED, ACCESS_DENIED, TIMEOUT) üzerinden güvenli çalışma sonucu test edilir. M2.2’de sahte HTTP sunucusuyla gerçek HTTP 429, 403 ve zaman aşımı/retry davranışı doğrulanır.
 
 ## M3 — Arama ve detay
 

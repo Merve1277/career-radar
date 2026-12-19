@@ -22,6 +22,7 @@ services:
       DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-careerradar}
       DB_USERNAME: ${DB_USERNAME:-careerradar}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      CAREERRADAR_INGESTION_DEMO_RUN: ${CAREERRADAR_INGESTION_DEMO_RUN:-false}
     depends_on:
       db:
         condition: service_healthy

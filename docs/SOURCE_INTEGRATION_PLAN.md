@@ -52,13 +52,17 @@ Eksik alan null/boş beceri dizisi. Güncelleme tarihi ilk yayın yerine kullan�
 
 ## Demo ve manuel kaynak rehberi
 
-M2 için iki yerel fixture planı korunur. Synthetic JSON board ve Synthetic Feed board tamamen kurgusal şirketler ve açıklamalar içerir. Her biri 10 kayıt; üç ortak kalıcı sentetik URL ile 17 benzersiz ilan. Örnek çeşitleri Java stajı, frontend yeni mezun, junior test otomasyonu, yanlış/eksik alan, kapanmış ilan, tekrar ve bölge belirsizliği. URL'ler yalnızca test verisinde .invalid alan adıyla tekilleştirme için kullanılır; kullanıcıya gerçek başvuru URL'si gösterilmez. Demo ve canlı ortam ayrımı korunur.
+M2.1’de iki yerel fixture uygulanmıştır. SyntheticJobSourceAdapter iki kayıt kümesini bellek içinden okur; ağ erişimi veya ayrı JSON/RSS parser yoktur. Synthetic JSON board ve Synthetic Feed board tamamen kurgusal şirketler ve açıklamalar içerir. Her biri 10 kayıt; üç ortak kalıcı sentetik URL ile 17 benzersiz ilan. Örnek çeşitleri Java stajı, frontend yeni mezun, junior test otomasyonu, yanlış/eksik alan, kapanmış ilan, tekrar ve bölge belirsizliği. URL'ler yalnızca test verisinde .invalid alan adıyla tekilleştirme için kullanılır; kullanıcıya gerçek başvuru URL'si gösterilmez. Demo ve canlı ortam ayrımı korunur.
 
 M3'te ayrı başlık altında resmi kaynak rehberi MVP kapsamına alınır. JOB_SOURCES.md içinde doğrulanmış resmi sayfalar kategori bazında, yalnızca kurum adı ve bağlantısıyla listelenir. Kullanıcı bağlantıyı kendi tarayıcısında açar. Rehber ilan aramasının sonucuna, eşleşmeye veya bildirimlere dahil edilmez. Unverified sayfalar kurum rehberi olarak etiketlenir ve ilan panosu gibi sunulmaz. Demo bandı ve ilan etiketi korunur. Rehber ve canlı sorgu değişiklikleri ilgili ürün, mimari, veri modeli ve API taslaklarında tanımlanmıştır.
 
 ## Manuel takip
 
 M4 kapsamında izinli canlı ilandan veya resmi kaynak rehberinden gelen aday kendi bağlantısını, kısa kişisel başlığını, şirket adını ve takip durumunu elle ekleyebilir. Kullanıcı tarafından girilen bağlantı otomatik çekilmez, başvuru gönderilmez. Kişisel kayıtlar genel kataloğa, eşleşmeye ve bildirime dahil olmaz. API sağlayıcısından alınan takip referansı sadece izinli minimum alanlardan oluşur; izin yoksa kişisel kullanıcı girdisi seçeneği kullanılır. Katalog takibinden bağımsız manual_tracked_jobs tablosu ve /me/manual-tracked-jobs sözleşmesi kullanılır. Kullanıcı kendi durumunu düzenleyebilir ve kaydı silebilir.
+
+## M2.1 kaynak kayıt defteri
+
+V3 migration, JOB_SOURCES.md içindeki 33 kaynağı resmi ad, kategori, URL, araştırma tarihi ve izin durumu ile kayıt altına alır. 23 MANUAL_ONLY, 8 PERMISSION_REQUIRED, 2 UNVERIFIED kaynağın tümü disabled kalır. İki VERIFIED dahili demo kaynağı gerçek kullanım izni olan kaynak sayısına dahil edilmez. Registry yalnız iç servis üzerinden okunur. İzin ve canlı erişim politikası sonraki aşamalarda uygulanacaktır.
 
 ## Kabul ölçütleri
 

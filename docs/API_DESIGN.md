@@ -2,6 +2,8 @@
 
 Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak GET /actuator/health/readiness ve GET /actuator/health/liveness yollarında sunulur. Readiness veritabanına bağlıdır; yanıt yalnızca status alanını içerir. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [veri modeli](DATA_MODEL.md) ile aynıdır. Türkçe etiketleri arayüz üretir. Tüm kişisel uçlarda hesap oturumdan alınır.
 
+M2.1 katalog ve veri toplama katmanı iç Java servisleriyle sınırlıdır. Aşağıdaki ilan, kaynak rehberi ve kişisel API uçları taslaktır ve henüz yayımlanmamıştır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
+
 ## Oturum ve kaynaklar
 
 | Yöntem ve yol | Erişim | Başarı |
