@@ -1,0 +1,12 @@
+.git
+**/target
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/application-local.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/secrets
