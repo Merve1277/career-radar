@@ -11,6 +11,12 @@ Kök yol /api/v1. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [
 | POST /auth/logout | Üye | 204 oturumu sonlandırır |
 | GET /jobs | Herkes | 200 açık ilan sayfası |
 | GET /jobs/{jobId} | Herkes | 200 ilan özeti, sources ve expiresAt |
+| GET /source-directory | Herkes | 200 kurum adı, kategori, resmi URL ve durum |
+| GET /live-jobs | Herkes | 200 izinli canlı API arama sonucu |
+| GET /me/manual-tracked-jobs | Üye | 200 kişisel kayıt sayfası |
+| POST /me/manual-tracked-jobs | Üye | 201 manuel kayıt |
+| PUT /me/manual-tracked-jobs/{id} | Üye | 200 güncellenen manuel kayıt |
+| DELETE /me/manual-tracked-jobs/{id} | Üye | 204 kayıt silinir |
 | GET /me/profile | Üye | 200 profil veya boş varsayılanlar |
 | PUT /me/profile | Üye | 200 profilin tamamını değiştirir |
 | DELETE /me/profile | Üye | 204 tercihleri kaldırır |
@@ -22,6 +28,10 @@ Kök yol /api/v1. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [
 | DELETE /me | Üye | 204 yeniden doğrulanmış oturumla hesabı siler |
 
 OIDC dönüşünü Spring Security yönetir. Giriş sonrası yalnızca uygulama içi göreli yola dön. Yazmalarda X-CSRF-TOKEN başlığı gerekir. Girişten sonra oturum bilgisini yenile. Kişiselleştirilmiş yanıtları paylaşılan önbelleğe koyma. Tarama başlatan herkese açık uç yoktur.
+
+Canlı sorgu GET /live-jobs?source=JOOBLE&q=java&location=Ankara&page=0 biçiminde tasarlanır; backend sağlayıcının belgelenmiş POST sözleşmesini kullanır. İzinli sonuçlar items, page, size, hasNext içerir; her öğe provider, externalId, title, company, location ve applyUrl taşır. Eksik alan null olur; güncelleme tarihi yayın tarihi olarak verilmez. Kota dolunca 429, kaynak kapalı veya erişilemezse 503. Kaynak referansı geçici ve izinli alanlarla sınırlıdır. İlan için zorunlu üyelik yoktur.
+
+Manuel takip POST/PUT gövdesinde title, company (isteğe bağlı), applyUrl ve status yer alır. Geçerli HTTPS URL sunucuda doğrulanır; sunucu hedefe istek göndermez. Aynı üye ve URL için yeni POST 409 döndürür. Yanıt id, title, company, applyUrl, status, updatedAt içerir. Diğer hesapların kayıtlarına erişim 404 ile reddedilir.
 
 ## Arama örneği
 

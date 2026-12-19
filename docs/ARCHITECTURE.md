@@ -22,14 +22,18 @@ Her modül kendi tablolarına yazar. Diğer modüller yalnızca açık servisler
 
 ## Kaynak kabulü ve toplama
 
-Her kaynak varsayılan olarak kapalıdır. Etkinleştirmeden önce API veya feed sahibi, izin kanıtı, izinli alanlar, gösterim ve atıf koşulları, saklama süresi, kota, silme yükümlülüğü ve yeniden inceleme tarihini kaydet. Erişilebilirlik tek başına izin değildir. Süresi dolan veya iptal edilen kaynağı durdur, gösterimden çıkar ve gerektiğinde verisini sil. Oturum çerezi devralma, CAPTCHA aşma veya izinsiz tarama yok.
+19 Aralık 2026 kaynak araştırmasında yeniden yayın izni doğrulanmış canlı kaynak bulunmadı. [Kaynak entegrasyon planı](SOURCE_INTEGRATION_PLAN.md) canlı adaptörlerin onay kapısını ve dönüşümlerini tanımlar. Her kaynak varsayılan olarak kapalıdır. Etkinleştirmeden önce API veya feed sahibi, izin kanıtı, izinli alanlar, gösterim ve atıf koşulları, saklama süresi, kota, silme yükümlülüğü ve yeniden inceleme tarihini kaydet. Erişilebilirlik tek başına izin değildir. Süresi dolan veya iptal edilen kaynağı durdur, gösterimden çıkar ve gerektiğinde verisini sil. Oturum çerezi devralma, CAPTCHA aşma veya izinsiz tarama yok.
 
 JobSourceAdapter.fetch(cursor, limit) bir sayfa kayıt, nextCursor ve tamamlanma bilgisi döndürür. Her kayıt externalId, title, company, location, level, workMode, skills, applyUrl, postedAt ve varsa expiresAt taşır. Sağlayıcıya özel alanları adaptör dönüştürür. İlk iki adaptör sentetik JSON ve sentetik feed okur. Canlı bağlantı ayrı yapılandırılır. Yalnızca onaylı HTTPS hedeflerine çık, yönlendirmeleri kapat, yanıt boyutunu sınırla. HTML yerine düz metin göster.
 
 1. Spring Scheduler her dakika zamanı gelen kaynakları bulur. Varsayılan aralık altı saat, sağlayıcı sınırı önceliklidir. Kaynak satırını atomik olarak süreli kilitle. Kilidi yenile ve yazarken sahiplik belirtecini kontrol et. Süresi dolan çalışmayı başarısız işaretle.
-2. İlk sürüm yalnızca küçük, tam liste sunan kaynakları destekler. Sayfaları sırayla al. Bağlantı için 5, yanıt için 20 saniye sınırı koy. Ağ ve 5xx hatalarında gecikmeyi artırarak en fazla iki tekrar yap. 429 için Retry-After süresini bekle. 401/403 durumunda kaynağı durdur ve işletmeciye bildir.
+2. Zamanlanmış katalog taraması yalnızca küçük, tam liste sunan kaynakları destekler. Sayfaları sırayla al. Bağlantı için 5, yanıt için 20 saniye sınırı koy. Ağ ve 5xx hatalarında gecikmeyi artırarak en fazla iki tekrar yap. 429 için Retry-After süresini bekle. 401/403 durumunda kaynağı durdur ve işletmeciye bildir.
 3. Geçerli kayıtları kısa işlemlerle güncelle. Hatalı kayıtların yalnızca nedenini ve sayısını kaydet. Tekrarlanan imleç, eksik sayfa, geçersiz kayıt veya beklenmedik boş liste varsa çalışmayı eksik say. Sonraki çalışmayı baştan başlat. Eksik taramada kayıp ilan sayacını artırma.
 4. Açık kapanış veya süre sonu kaynağı pasif yapar. Aksi halde iki ardışık başarılı tam taramada bulunmayan kayıt pasif olur. Son başarı iki aralığı aşarsa güncellik uyarısı göster. Yalnızca gösterim izni süren aktif kayıtları listele.
+
+## Arama tabanlı kaynak ve kişisel takip
+
+Jooble gibi arama API'leri için ingestion modülünde ayrı canlı sorgu arayüzü kullan. Web katmanı izinli arama sonuçlarını katalogdan ayrı kaynak görünümünde sunar. Sunucu tarafında günlük kota sayacı, kısa zaman aşımı ve gizli URL path maskelemesi uygulanır. Sorgu sonuçlarından ilan kapanışı çıkarılmaz. İzinli saklama koşulları belirlenene kadar yanıtlar kalıcı kataloğa yazılmaz. Remotive için tam snapshot taraması ancak saklama ve gösterim izni doğrulanınca etkinleşir. Kaynak rehberi uygulamada yapılandırılmış kurum adı, kategori ve resmi URL içerir. Tracking modülü kullanıcı tarafından elle eklenen ilan bağlantılarını ayrı sahiplik sınırı içinde yönetir. URL otomatik çekilmez. Bu kayıtlar katalog, eşleşme ve bildirim işlerine dahil edilmez.
 
 ## Tekilleştirme
 
