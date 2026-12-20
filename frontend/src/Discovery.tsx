@@ -25,13 +25,14 @@ function Choice({ label, value, options, change, all = true }: {
   </div>
 }
 
-export function JobCard({ job }: { job: Job }) {
+export function JobCard({ job, search = '' }: { job: Job, search?: string }) {
   const studio = job.company.match(/^Demo Fictional Studio ([123])$/)?.[1]
   return <article className="listing">
     <div className="listing-top">
       <div className="studio" aria-hidden="true" data-studio={studio}>{studio ? 'S' + studio : job.company[0]}</div>
       <div>
-        <h3>{job.title.replace(/^Demo — /, '')}</h3>
+        <h3><a className="job-link" href={'/jobs/' + job.id + search}>
+          {job.title.replace(/^Demo — /, '')}<Icon name="arrow" /></a></h3>
         <div className="company">{job.company}</div>
       </div>
       <span className="demo-label">Demo</span>
@@ -113,7 +114,7 @@ export default function Discovery() {
 
   return <div className="dashboard discovery">
     <a className="skip-link" href="#jobs">İçeriğe geç</a>
-    <Navigation ready discovery />
+    <Navigation current="jobs" />
     <main id="jobs" tabIndex={-1}>
       <h1>İlanları keşfet</h1>
       <p className="demo-note"><strong>Demo verileri</strong> İlanlar kurgusaldır. Başvuru yapılamaz.</p>
@@ -155,7 +156,7 @@ export default function Discovery() {
               : filtered ? <>Bu aramayla eşleşen ilan yok.<button onClick={clear}>Tüm ilanları göster</button></>
                 : <>Henüz açık demo ilanı yok.<button onClick={() => apply({})}>Yenile</button></>}
           </div> : <>
-            {result.items.map(job => <JobCard key={job.id} job={job} />)}
+            {result.items.map(job => <JobCard key={job.id} job={job} search={location.search} />)}
             <Pagination data={result} change={go} />
           </>}
       </section>

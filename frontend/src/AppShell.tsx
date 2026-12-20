@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 const paths = {
+  external: 'M14 3h7v7 M21 3L10 14 M10 5H4v15h15v-6',
   search: 'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M16 16l6 6',
   filters: 'M3 7h4m4 0h10M3 17h10m4 0h4 M7 5h4v4H7z M13 15h4v4h-4z',
   pin: 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -19,17 +20,15 @@ export function Icon({ name }: { name: keyof typeof paths }) {
     strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
 }
 
-const sections = { overview: 'Genel bakış', recent: 'Son ilanlar', sources: 'Kaynaklar' } as const
+const sections = [
+  ['dashboard', 'overview', 'Genel bakış'],
+  ['jobs', 'search', 'İlanları keşfet'],
+  ['sources', 'sources', 'Kaynak rehberi'],
+] as const
 
-export function Navigation({ ready, discovery = false }: { ready: boolean, discovery?: boolean }) {
+export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sources' }) {
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
-  const [hash, setHash] = useState(location.hash)
-  useEffect(() => {
-    const update = () => setHash(location.hash)
-    window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
-  }, [])
   return <header className="rail" onKeyDown={event => {
     if (event.key === 'Escape') { setOpen(false); toggle.current?.focus() }
   }}>
@@ -38,11 +37,8 @@ export function Navigation({ ready, discovery = false }: { ready: boolean, disco
     <button className="menu-toggle" ref={toggle} aria-expanded={open} aria-controls="navigation"
       onClick={() => setOpen(!open)}><Icon name="menu" />Menü</button>
     <nav id="navigation" aria-label="Uygulama" data-open={open}>
-      {(Object.keys(sections) as Array<keyof typeof sections>).map(id =>
-        (ready || id === 'overview') && <a key={id} href={(discovery ? '/dashboard' : '') + '#' + id} onClick={() => setOpen(false)}
-          aria-current={!discovery && (hash || '#overview') === '#' + id ? 'location' : undefined}>
-          <Icon name={id} />{sections[id]}</a>)}
-      <a href="/jobs" aria-current={discovery ? 'page' : undefined}><Icon name="search" />İlanları keşfet</a>
+      {sections.map(([path, icon, label]) => <a key={path} href={'/' + path}
+        aria-current={current === path ? 'page' : undefined}><Icon name={icon} />{label}</a>)}
       <a className="return-home" href="/"><Icon name="back" />Ana sayfa</a>
     </nav>
   </header>

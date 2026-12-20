@@ -1,6 +1,9 @@
 package com.careerradar.catalog;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -55,13 +58,39 @@ class JobSearchQuery {
         params.addValue("size", filters.size()).addValue("offset", (long) filters.page() * filters.size());
         // Only server-owned enum constants supply ORDER BY syntax.
         var items = jdbc.query(VisibleJobs.SQL + "SELECT *" + where + " ORDER BY " + filters.sort().order
-                + " LIMIT :size OFFSET :offset", params, (r, i) -> new Item(
+                + " LIMIT :size OFFSET :offset", params, (r, i) -> item(r));
+        return new Page(items, filters.page(), filters.size(), total, pages, filters.page() + 1L < pages);
+    }
+
+    record Detail(Item job, String description, String requirements, List<Attribution> sources) {}
+    record Attribution(String code, String name, Instant lastSeenAt) {}
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<Detail> detail(UUID id) {
+        var allowed = registry.findAll().stream().filter(VisibleJobs::permits).map(JobSource::code).toList();
+        if (allowed.isEmpty()) return Optional.empty();
+        var params = new MapSqlParameterSource("allowed", allowed).addValue("id", id);
+        var sources = jdbc.query("""
+                SELECT s.code, s.name, l.last_seen_at FROM listings l JOIN sources s ON s.id = l.source_id
+                WHERE l.job_id = :id AND l.is_demo AND l.active AND s.code IN (:allowed)
+                  AND (l.expires_at IS NULL OR l.expires_at > CURRENT_TIMESTAMP)
+                ORDER BY l.last_seen_at DESC, l.id DESC
+                """, params, (r, i) -> new Attribution(r.getString("code"), r.getString("name"),
+                r.getTimestamp("last_seen_at").toInstant()));
+        return jdbc.query(VisibleJobs.SQL + """
+                SELECT v.*, l.description, l.requirements FROM visible v
+                JOIN listings l ON l.id = v.listing_id WHERE v.id = :id
+                """, params, (r, i) -> new Detail(item(r), r.getString("description"),
+                r.getString("requirements"), sources)).stream().findFirst();
+    }
+
+    private static Item item(ResultSet r) throws SQLException {
+        return new Item(
                 r.getObject("id", UUID.class), r.getString("title"), r.getString("company"), r.getString("city_code"),
                 value(JobLevel.class, r.getString("level")), value(EmploymentType.class, r.getString("employment_type")),
                 value(WorkMode.class, r.getString("work_mode")), Arrays.asList((String[]) r.getArray("skills").getArray()),
                 r.getTimestamp("first_published_at").toInstant(), r.getTimestamp("last_seen_at").toInstant(),
-                r.getString("code"), true));
-        return new Page(items, filters.page(), filters.size(), total, pages, filters.page() + 1L < pages);
+                r.getString("code"), true);
     }
 
     private static void equal(StringBuilder sql, MapSqlParameterSource params, String column, Object value) {

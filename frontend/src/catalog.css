@@ -1,0 +1,68 @@
+.listing, .job-row { position: relative; }
+.job-link { display: inline-flex; align-items: center; gap: 10px; }
+.job-link::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.job-link svg { flex: none; color: var(--ink); transition: transform 150ms ease; }
+.job-link:focus-visible { outline: none; }
+.job-link:focus-visible::after { outline: 3px solid var(--ink); outline-offset: 2px; }
+.listing:hover, .job-row:hover { background: #f6f2ff; border-color: #bbaae9; }
+.job-link:hover, .back-link:hover, .directory li a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.job-link:hover svg { transform: translateX(3px); }
+.dashboard .job-row { padding-block: 14px; }
+.discovery .listing { padding: 18px 24px 14px; }
+.discovery .listing + .listing { margin-top: 12px; }
+.discovery .facts { margin-block: 12px; }
+.discovery .listing footer { padding-top: 12px; }
+.catalog main { max-width: 1100px; }
+.back-link, .directory li a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 620; color: var(--ink); font-size: 15px; }
+.detail main { padding-top: 24px; }
+.detail-header { margin: 20px 0 32px; background: var(--soft); padding: 32px; border-radius: 14px; }
+.detail-header h1 { margin: 12px 0 4px; text-wrap: balance; }
+.detail-header p { color: #51486c; font-size: 18px; }
+.detail-header dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; border-top: 1px solid #cec4ea; padding-top: 22px; margin-top: 28px; }
+.detail-header dt { color: #51486c; font-size: 14px; }
+.detail-header dd { margin-top: 4px; font-weight: 650; font-size: 17px; }
+.detail-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(275px, 34%); gap: 48px; }
+.detail-body h2 { border: 0; padding-bottom: 16px; }
+.detail-body section + section { margin-top: 28px; }
+.detail-body section p { white-space: pre-line; }
+.detail-body .technologies { font-weight: 580; font-size: 15px; }
+.detail-body .technologies span { padding: 6px 14px; }
+.demo-warning { border-left: 3px solid var(--coral); padding: 8px 16px; font-weight: 550; margin-top: 12px; }
+.provenance div { padding-block: 14px; border-block-start: 1px solid var(--rule); }
+.provenance p { font-size: 14px; color: var(--muted); }
+.provenance > p { padding-top: 14px; border-top: 1px solid var(--rule); }
+.provenance time { display: block; color: var(--plum); }
+.directory-intro { max-width: 63ch; margin-top: 12px; color: var(--muted); }
+.directory-tools { display: grid; grid-template-columns: 1fr minmax(210px, 30%); gap: 16px; background: var(--soft); padding: 20px; border-radius: 12px; margin: 28px 0 16px; }
+.directory-tools label, .directory-tools select { min-width: 0; display: flex; align-items: center; gap: 12px; border: 1px solid #817b90; border-radius: 8px; background: #fffefa; padding: 0 14px; min-height: 48px; }
+.directory-tools input { min-width: 0; flex: 1; outline: none; min-height: 44px; }
+.directory-tools input::placeholder { color: var(--muted); }
+.directory-tools label:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.directory-count { color: var(--muted); font-size: 14px; }
+.directory section { margin-top: 28px; display: grid; grid-template-columns: 27% 1fr; gap: 24px; border-top: 1px solid #cfc8d8; }
+.directory h2 { padding-top: 20px; border: 0; }
+.directory li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
+.directory li:last-child { border: none; }
+.directory li > span { color: var(--muted); font-size: 14px; }
+.directory li a { flex: none; }
+@media (max-width: 1060px) {
+  .detail-header dl { grid-template-columns: repeat(2, 1fr); }
+  .detail-body { gap: 28px; }
+  .directory section { grid-template-columns: 1fr; gap: 4px; }
+  .directory h2 { padding-bottom: 0; }
+}
+@media (max-width: 720px) {
+  .discovery .listing { padding: 16px; }
+  .detail main { padding-top: 12px; }
+  .detail-header { padding: 20px; margin: 12px 0 24px; }
+  .detail-header dl { gap: 16px; margin-top: 20px; padding-top: 16px; }
+  .detail-header dd { font-size: 15px; }
+  .detail-body, .directory-tools { grid-template-columns: 1fr; }
+  .directory-tools { padding: 12px; gap: 10px; margin-top: 20px; }
+  .directory li { align-items: start; flex-direction: column; gap: 0; padding-block: 12px; }
+  .directory li > span { margin-top: 6px; }
+  .job-link { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .job-link svg { transition: none; }
+}

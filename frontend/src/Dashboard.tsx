@@ -7,7 +7,8 @@ import { Icon, Navigation, Timestamp, cityNames, modes, levels, sourceNames } fr
 function JobRow({ job }: { job: RecentJob }) {
   return <li className="job-row">
     <div>
-      <h3>{job.title.replace(/^Demo — /, '')}</h3>
+      <h3><a className="job-link" href={'/jobs/' + job.id + '?from=dashboard'}>
+        {job.title.replace(/^Demo — /, '')}<Icon name="arrow" /></a></h3>
       <p>{job.company} · {job.cityCode ? cityNames[job.cityCode] ?? job.cityCode : 'Şehir belirtilmemiş'}</p>
       <p>{job.workMode ? modes[job.workMode] : 'Çalışma biçimi belirtilmemiş'} · {job.level ? levels[job.level] : 'Seviye belirtilmemiş'}</p>
     </div>
@@ -71,7 +72,7 @@ export default function Dashboard() {
   }, [ready])
   return <div className="dashboard">
     <a className="skip-link" href="#overview">İçeriğe geç</a>
-    <Navigation ready={ready} />
+    <Navigation current="dashboard" />
     <main id="overview" tabIndex={-1}>
       <div className="dashboard-heading">
         <h1>Genel bakış</h1>

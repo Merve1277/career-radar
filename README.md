@@ -2,7 +2,7 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M1 geliştirme ortamı, M2.1 sentetik katalog, M2.2 Jooble Türkiye arama adaptörü, M2.3 sentetik kaynak zamanlayıcısı ile M3.1 genel bakış panosu ve M3.2 ilan keşfi. Jooble entegrasyonu varsayılan olarak kapalıdır. İlan detayı ve yetkili canlı kullanım sonraki aşamalardadır.
+**Durum** — M1 geliştirme ortamı, M2.1 sentetik katalog, M2.2 Jooble Türkiye arama adaptörü, M2.3 sentetik kaynak zamanlayıcısı ile M3.1 genel bakış panosu ve M3.2 ilan keşfi ile M3.3 ilan detayı ve kaynak rehberi. Jooble entegrasyonu varsayılan olarak kapalıdır. Yetkili canlı kullanım sonraki aşamalardadır.
 
 ## Belgeler
 
@@ -105,11 +105,17 @@ Panodaki **İlanları keşfet** bağlantısı [ilan aramasını](http://localhos
 
 Başlık, şirket veya teknoloji yazıp Ara düğmesine basın. Şehir, deneyim, istihdam türü ve çalışma biçimi seçimleri hemen uygulanır. Sıralama ve filtre değişiklikleri ilk sayfaya döner. Her sayfada varsayılan olarak altı ilan gösterilir. Sonuç URL’sini paylaşabilirsiniz. Arama metni tarayıcı geçmişinde görüneceğinden kişisel bilgi girmeyin.
 
-Doğrulama için [İzmir’deki hibrit stajları](http://localhost:8080/jobs?cityCode=35&level=INTERN&employmentType=INTERNSHIP&workMode=HYBRID) açın. Standart demo verisinde iki sonuç beklenir. Filtreleri kaldırınca 17 benzersiz ilan, panoda 7 staj ilanı görünür. Canlı kaynak erişimi, detay ve başvuru işlevleri bu sürümde kapalıdır.
+Doğrulama için [İzmir’deki hibrit stajları](http://localhost:8080/jobs?cityCode=35&level=INTERN&employmentType=INTERNSHIP&workMode=HYBRID) açın. Standart demo verisinde iki sonuç beklenir. Filtreleri kaldırınca 17 benzersiz ilan, panoda 7 staj ilanı görünür. Canlı kaynak erişimi ve başvuru işlevleri kapalıdır.
+
+## M3.3 ilan detayı ve kaynak rehberi
+
+[İlanlar](http://localhost:8080/jobs) veya [pano](http://localhost:8080/dashboard) üzerinden bir ilanı seçin. Kartlara Tab ile ulaşabilir, Enter ile açabilirsiniz. İlanlara dön bağlantısı önceki filtreleri, sıralamayı ve sayfayı korur. Panodan gelindiğinde son ilanlar bölümüne dönülür. V7 açıklama ve gereksinim sütunlarını boş olarak ekler. Demo ilanlarına başvuru yapılamaz.
+
+[Kaynak rehberi](http://localhost:8080/sources) demo yüklemesi olmadan da çalışır. Kurum adı ve kategori birlikte filtrelenir. Bağlantılar yalnızca kullanıcı açtığında yeni sekmeye gider. Kurumlar otomatik izlenmez. Rehberdeki sayı kurum sayısıdır. Vite üzerinde aynı yollar 5173 portundadır.
 
 ## Test ve derleme
 
-PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1 ve M3.2 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration ve search_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
+PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1, M3.2 ve M3.3 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration ve search_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
 
 ## Sürüm tercihleri
 

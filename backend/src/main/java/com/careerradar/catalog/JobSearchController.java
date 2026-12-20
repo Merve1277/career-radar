@@ -1,5 +1,8 @@
 package com.careerradar.catalog;
 
+import java.util.UUID;
+
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -18,9 +21,29 @@ class JobSearchController {
         this.query = query;
     }
 
-    @GetMapping("/jobs")
+    @GetMapping({"/jobs", "/jobs/{id}", "/sources"})
     String page() {
         return "forward:/index.html";
+    }
+
+    @GetMapping("/api/v1/jobs/{id}")
+    ResponseEntity<?> detail(@PathVariable String id) {
+        UUID uuid;
+        try {
+            uuid = UUID.fromString(id);
+        } catch (IllegalArgumentException invalid) {
+            return missing();
+        }
+        if (!uuid.toString().equalsIgnoreCase(id)) return missing();
+        var result = query.detail(uuid);
+        if (result.isEmpty()) return missing();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result.get());
+    }
+
+    private ResponseEntity<ProblemDetail> missing() {
+        var problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        problem.setProperty("code", "JOB_NOT_FOUND");
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).cacheControl(CacheControl.noStore()).body(problem);
     }
 
     @GetMapping("/api/v1/jobs")

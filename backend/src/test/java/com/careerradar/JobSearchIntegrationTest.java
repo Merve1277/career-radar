@@ -36,7 +36,11 @@ class JobSearchIntegrationTest {
     }
 
     private JsonNode get(String query, int status) throws Exception {
-        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/jobs?" + query)).build();
+        return read("jobs?" + query, status);
+    }
+
+    private JsonNode read(String path, int status) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/" + path)).build();
         var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(status);
         assertThat(response.body()).doesNotContain("permissionRef", "applyUrl", "dedupKey", "internal-synthetic-fixture");
@@ -104,6 +108,52 @@ class JobSearchIntegrationTest {
         for (String query : java.util.List.of("size=51", "page=-1", "size=0", "cityCode=82", "sort=title%3B",
                 "level=CEO", "employmentType=BAD", "workMode=BAD", "page=1&page=2", "q=" + "x".repeat(101))) {
             assertThat(get(query, 400).get("code").asString()).isEqualTo("INVALID_FILTER");
+        }
+    }
+
+    @Test
+    void detailsUseOnlyPermittedActiveSourcesAndNeverExposeApplications() throws Exception {
+        String id = jdbc.queryForObject("SELECT job_id::text FROM listings WHERE external_id = 'json-7'", String.class);
+        String path = "jobs/" + id;
+        var detail = read(path, 200);
+        assertThat(detail.at("/job/id").asString()).isEqualTo(id);
+        assertThat(detail.at("/job/isDemo").asBoolean()).isTrue();
+        assertThat(detail.get("sources").size()).isEqualTo(2);
+        assertThat(detail.get("description").isNull()).isTrue();
+        assertThat(detail.get("requirements").isNull()).isTrue();
+        jdbc.update("UPDATE sources SET enabled = false WHERE code = 'DEMO_FEED'");
+        jdbc.update("UPDATE listings SET description = 'Demo text', requirements = 'Demo skills' WHERE external_id = 'json-7'");
+        var single = read(path, 200);
+        assertThat(single.get("sources").size()).isOne();
+        assertThat(single.get("description").asString()).isEqualTo("Demo text");
+        assertThat(single.get("requirements").asString()).isEqualTo("Demo skills");
+        jdbc.update("UPDATE listings SET expires_at = now() WHERE external_id = 'json-7'");
+        assertThat(read(path, 404).get("code").asString()).isEqualTo("JOB_NOT_FOUND");
+        read("jobs/not-a-uuid", 404);
+        read("jobs/" + java.util.UUID.randomUUID(), 404);
+    }
+
+    @Test
+    void directorySeparatesProvidersAndWithholdsUnreviewedAddresses() throws Exception {
+        var entries = read("source-directory", 200);
+        assertThat(entries.size()).isEqualTo(28);
+        int links = 0;
+        for (var entry : entries) {
+            assertThat(entry.get("category").asString()).isIn("BANK", "DEFENSE", "TECHNOLOGY", "TECHNOPARK", "PUBLIC");
+            if (entry.get("status").asString().equals("UNVERIFIED")) {
+                assertThat(entry.get("officialUrl").isNull()).isTrue();
+            } else {
+                assertThat(entry.get("officialUrl").asString()).startsWith("https://");
+                links++;
+            }
+        }
+        assertThat(links).isEqualTo(26);
+        var original = jdbc.queryForObject("SELECT official_url FROM sources WHERE code = 'AKBANK'", String.class);
+        try {
+            jdbc.update("UPDATE sources SET official_url = 'https://example.invalid/' WHERE code = 'AKBANK'");
+            assertThat(read("source-directory", 200).toString()).doesNotContain("example.invalid");
+        } finally {
+            jdbc.update("UPDATE sources SET official_url = ? WHERE code = 'AKBANK'", original);
         }
     }
 }

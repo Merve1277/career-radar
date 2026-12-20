@@ -26,6 +26,8 @@ M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıy�
 
 **M3.2 — İlan keşfi ve filtreleme.** /jobs ve GET /api/v1/jobs üzerinden izinli demo ilanlarında başlık, şirket ve teknoloji araması, dört birleşik filtre, sıralama ve URL ile korunabilen sayfalama. V6 sentetik rol seviyelerini düzeltir. İlan detayı, kullanıcı hesabı, başvuru takibi ve canlı entegrasyonlar kapsam dışındadır.
 
+**M3.3 — İlan detayı ve kurum rehberi.** /jobs/{id} kaynak atıflarını ve mevcut ilan alanlarını gösterir. Panoya veya filtrelenmiş sonuçlara geri dönülebilir. /sources üzerinde resmi kurumlar ad ve kategoriyle aranır. Doğrulanmamış kariyer kanallarına bağlantı verilmez. Demo başvuruları, canlı kaynaklar ve kişisel işlemler kapalıdır.
+
 Herkese açık API ve Türkçe arayüzü bağla. Resmi kaynak rehberini kategori bazında sun. İzin alınan en az bir canlı API için kaynak atfı, bağlantı, kota kontrolü, izinli saklama ve anonim erişim uygula. İzin yoksa açıkça belirtilmiş demo modu kullan. API örneklerini sözleşme testlerine dönüştür.
 
 **Kabul** — Tarayıcı testinde İzmir, hibrit ve staj filtreleri doğru kayıtları döndürür. İstanbul, İzmir ve ı harfi için arama testleri geçer. Boş sonuç ve servis hatası farklı görünür. Demo etiketi liste ve detayda görünür, dış başvuru kapalıdır. Akış klavyeyle ve 360 piksel genişlikte tamamlanır.

@@ -11,7 +11,7 @@ final class VisibleJobs {
 
     static final String SQL = """
                 WITH visible AS (
-                    SELECT DISTINCT ON (j.id) j.id, j.first_published_at, l.title, l.company,
+                    SELECT DISTINCT ON (j.id) j.id, l.id AS listing_id, j.first_published_at, l.title, l.company,
                         l.city_code, l.level, l.work_mode, l.employment_type, l.skills,
                         l.normalized_title, l.normalized_company, l.last_seen_at, s.code
                     FROM jobs j JOIN listings l ON l.job_id = j.id JOIN sources s ON s.id = l.source_id

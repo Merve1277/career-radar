@@ -48,6 +48,7 @@ Fontsource üzerinden yerel font dosyaları ve Türkçe karakter desteği korunu
 
 - 4 px tabanlı boşluk ölçeği (4, 8, 12, 16, 24, 32, 48, 64). Birbiriyle ilgili öğeler yakın, bağımsız bölümler aralıklı durur.
 - Masaüstünde sol navigasyon, ana kolonda sayfa başlığı ve araçlar, okunabilir yönetilebilir genişlikte içerik. Gerekirse ilan detayını ayrı sağ panelde veya bağımsız sayfada sun.
+- M3.3 ana navigasyonu Genel bakış, İlanları keşfet ve Kaynak rehberi bağlantılarından oluşur. Son ilanlar panoda kalır. İlan başlığı bağlantısının tıklanabilir alanı kartı kapsar ve klavye odağı kart çevresinde görünür.
 - Tasarlanan navigasyon başlıkları Keşfet, Kaydedilenler, Başvurularım, Kaynaklar ve Profil. Bildirimler hazır olduğunda anlamlı bir erişim noktası eklenebilir. Yalnız uygulanan özellikler için etkin bağlantı göster.
 - Aktif navigasyon için pastel lavanta zemin, koyu metin ve açık etiket kullan. Sidebar daralırsa ikonun erişilebilir adı ve etiketleri korunur.
 - Mobilde tek kolon, üst başlık ve erişilebilir açılır navigasyon. Filtreler açılır panelde, sonuçlar tam genişlikte. Tablo bilgilerini dar ekranda okunabilir satır gruplarına dönüştür.

@@ -28,7 +28,8 @@ it('shows backend counts, demo attribution and permission status without applica
   for (const text of ['<dd>12</dd>', 'Test Intern', 'Demo JSON', 'İzmir', 'Hibrit', 'Kapalı', 'izin gerekiyor']) {
     expect(html).toContain(text)
   }
-  expect(html).not.toContain('href=')
+  expect(html).toContain('href="/jobs/test?from=dashboard"')
+  expect(html).not.toContain('https://')
 })
 
 it.each([new Response(null, { status: 503 }), Response.json({}), Response.json({

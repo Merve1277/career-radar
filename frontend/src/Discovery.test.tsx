@@ -47,7 +47,8 @@ it('labels synthetic cards and shows source, city and technology without applica
   for (const text of ['Demo</span>', 'Demo JSON', 'İzmir', 'Cloud Intern', 'Java', 'SQL', 'Hibrit']) {
     expect(html).toContain(text)
   }
-  expect(html).not.toContain('href=')
+  expect(html).toContain('href="/jobs/synthetic-id"')
+  expect(html).not.toContain('https://')
 })
 
 it.each([400, 503])('distinguishes invalid filters from outages (%i)', async status => {

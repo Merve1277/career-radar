@@ -2,7 +2,7 @@
 
 Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak GET /actuator/health/readiness ve GET /actuator/health/liveness yollarında sunulur. Readiness veritabanına bağlıdır; yanıt yalnızca status alanını içerir. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [veri modeli](DATA_MODEL.md) ile aynıdır. Türkçe etiketleri arayüz üretir. Tüm kişisel uçlarda hesap oturumdan alınır.
 
-M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano ve ilan araması uygulanmıştır. İlan detayı, kaynak rehberi ve kişisel API uçları taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
+M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano, ilan araması, ilan detayı ve kaynak rehberi uygulanmıştır. Kişisel API uçları taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
 
 ## M3.1 genel bakış (uygulandı)
 
@@ -20,7 +20,7 @@ Herkese açık `GET /api/v1/dashboard` parametre almaz. 200 yanıtı `Cache-Cont
 | GET /auth/login | Herkes | 302 OIDC sağlayıcısına yönlendirme |
 | POST /auth/logout | Üye | 204 oturumu sonlandırır |
 | GET /jobs | Herkes | 200 açık ilan sayfası |
-| GET /jobs/{jobId} | Herkes | 200 ilan özeti, sources ve expiresAt |
+| GET /jobs/{jobId} | Herkes | 200 job, description, requirements ve sources |
 | GET /source-directory | Herkes | 200 kurum adı, kategori, resmi URL ve durum |
 | GET /live-jobs | Herkes | 200 izinli canlı API arama sonucu |
 | GET /me/manual-tracked-jobs | Üye | 200 kişisel kayıt sayfası |
@@ -77,9 +77,15 @@ Yanıt örneği tek kayıtlık bir sonuç kümesini gösterir.
 
 Geçersiz, bilinmeyen veya skill dışında yinelenen parametreler 400 INVALID_FILTER üretir. Depolama erişimi kesilirse 503 SEARCH_UNAVAILABLE döner. Boş katalog 200 ve sıfır toplamla yanıtlanır. Şehir, seviye, istihdam türü ve çalışma biçimi null olabilir.
 
-## İlan detayı ve takip (taslak)
+## M3.3 ilan detayı ve kaynak rehberi (uygulandı)
 
-Detayda sources dizisinin her öğesi name, applyUrl, lastSeenAt taşır. Kapalı ilanda bağlantılar kaldırılır. İçeriği silinmiş kayıtta yalnızca id, isOpen ve isDemo döner. Takip öğesi job, status, updatedAt içerir. Bildirim öğesi id, jobId, score, createdAt, readAt içerir. Eşleşme nedenleri örneğin SKILL:java ve LEVEL:JUNIOR biçimindedir.
+`GET /api/v1/jobs/{id}` açık ve görüntüleme izni olan demo ilanı için 200 döner. job alanı arama sonucundaki tek ilanla aynı biçimdedir. description ve requirements isteğe bağlı düz metinlerdir. sources listesi her uygun kaynak kaydının code, name ve lastSeenAt alanlarını içerir. Başvuru adresi ve son tarih gönderilmez. Geçersiz UUID, bulunamayan, kapanmış, süresi geçmiş ve izni kaldırılmış ilan için aynı 404 JOB_NOT_FOUND yanıtı kullanılır. Depolama hatasında 503 SEARCH_UNAVAILABLE döner.
+
+`GET /api/v1/source-directory` 200 ve code, name, category, status, officialUrl, researchedAt alanlarından oluşan bir dizi döndürür. Kurum adı araması ve kategori seçimi küçük kayıt kümesi üzerinde tarayıcıda yapılır. BANK, DEFENSE, TECHNOLOGY, TECHNOPARK ve PUBLIC kategorileri gösterilir. Onaylı adres yoksa officialUrl null kalır. Durum entegrasyon iznini anlatır, ilan varlığını bildirmez. Depolama hatasında 503 DIRECTORY_UNAVAILABLE döner. Her iki uç da salt okunurdur ve başarı yanıtlarında Cache-Control: no-store kullanır.
+
+## Takip (taslak)
+
+ Takip öğesi job, status, updatedAt içerir. Bildirim öğesi id, jobId, score, createdAt, readAt içerir. Eşleşme nedenleri örneğin SKILL:java ve LEVEL:JUNIOR biçimindedir.
 
 ## Yazma örnekleri
 
