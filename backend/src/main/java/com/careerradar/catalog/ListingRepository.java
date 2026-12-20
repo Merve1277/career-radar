@@ -33,14 +33,14 @@ class ListingRepository {
                     INSERT INTO listings (id, source_id, external_id, job_id, is_demo,
                         last_seen_run_id, last_seen_at, active, title, company, normalized_title,
                         normalized_company, city_code, level, work_mode, skills, posted_at, expires_at,
-                        created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        created_at, updated_at, employment_type)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT (source_id, external_id) DO UPDATE SET
                         last_seen_run_id = EXCLUDED.last_seen_run_id, last_seen_at = EXCLUDED.last_seen_at,
                         missing_count = 0, active = EXCLUDED.active, title = EXCLUDED.title,
                         company = EXCLUDED.company, normalized_title = EXCLUDED.normalized_title,
                         normalized_company = EXCLUDED.normalized_company, city_code = EXCLUDED.city_code,
-                        level = EXCLUDED.level, work_mode = EXCLUDED.work_mode, skills = EXCLUDED.skills,
+                        employment_type = EXCLUDED.employment_type, level = EXCLUDED.level, work_mode = EXCLUDED.work_mode, skills = EXCLUDED.skills,
                         posted_at = EXCLUDED.posted_at, expires_at = EXCLUDED.expires_at, updated_at = EXCLUDED.updated_at
                     """);
             statement.setObject(1, UUID.randomUUID());
@@ -63,6 +63,7 @@ class ListingRepository {
             statement.setObject(18, timestamp(job.expiresAt()));
             statement.setObject(19, now);
             statement.setObject(20, now);
+            statement.setString(21, job.employmentType() == null ? null : job.employmentType().name());
             return statement;
         });
     }

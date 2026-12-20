@@ -58,7 +58,7 @@ class DashboardIntegrationTest {
         ingestion.ingest("DEMO_FEED");
         var data = read();
         assertThat(data.get("openJobs").asInt()).isEqualTo(17);
-        assertThat(data.get("internships").asInt()).isEqualTo(6);
+        assertThat(data.get("internships").asInt()).isEqualTo(7);
         assertThat(data.get("cities").asInt()).isEqualTo(3);
         assertThat(data.get("recentJobs").size()).isEqualTo(5);
         for (var job : data.get("recentJobs")) assertThat(job.get("isDemo").asBoolean()).isTrue();

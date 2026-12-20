@@ -1,60 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { fetchOverview, type Overview, type RecentJob, type Source } from './dashboardApi'
 import './dashboard.css'
 
-const paths = {
-  overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
-  recent: 'M3 7h18v14H3z M8 7V3h8v4 M3 12q9 4 18 0 M12 13v3',
-  sources: 'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',
-  refresh: 'M20 10a8 8 0 1 0-1 7 M20 4v6h-6',
-  menu: 'M3 6h18 M3 12h18 M3 18h18',
-  back: 'M10 5l-7 7 7 7 M3 12h18',
-}
-
-function Icon({ name }: { name: keyof typeof paths }) {
-  return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
-}
-
-const sections = { overview: 'Genel bakış', recent: 'Son ilanlar', sources: 'Kaynaklar' } as const
-
-function Navigation({ ready }: { ready: boolean }) {
-  const [open, setOpen] = useState(false)
-  const toggle = useRef<HTMLButtonElement>(null)
-  const [hash, setHash] = useState(location.hash)
-  useEffect(() => {
-    const update = () => setHash(location.hash)
-    window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
-  }, [])
-  return <header className="rail" onKeyDown={event => {
-    if (event.key === 'Escape') { setOpen(false); toggle.current?.focus() }
-  }}>
-    <a className="wordmark" href="/"><span className="brand-symbol" aria-hidden="true"><span /></span>
-      CareerRadar<span className="brand-period">.</span></a>
-    <button className="menu-toggle" ref={toggle} aria-expanded={open} aria-controls="navigation"
-      onClick={() => setOpen(!open)}><Icon name="menu" />Menü</button>
-    <nav id="navigation" aria-label="Pano" data-open={open}>
-      {(Object.keys(sections) as Array<keyof typeof sections>).map(id =>
-        (ready || id === 'overview') && <a key={id} href={'#' + id} onClick={() => setOpen(false)}
-          aria-current={(hash || '#overview') === '#' + id ? 'location' : undefined}>
-          <Icon name={id} />{sections[id]}</a>)}
-      <a className="return-home" href="/"><Icon name="back" />Ana sayfa</a>
-    </nav>
-  </header>
-}
-
-const cityNames: Record<string, string> = { '06': 'Ankara', '34': 'İstanbul', '35': 'İzmir' }
-const modes = { HYBRID: 'Hibrit', REMOTE: 'Uzaktan', ONSITE: 'Ofiste' }
-const levels = { INTERN: 'Staj', NEW_GRAD: 'Yeni mezun', JUNIOR: 'Junior' }
-const sourceNames: Record<string, string> = { DEMO_JSON: 'Demo JSON', DEMO_FEED: 'Demo Feed' }
-const date = new Intl.DateTimeFormat('tr-TR', {
-  day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul',
-})
-
-function Timestamp({ value }: { value: string }) {
-  return <time dateTime={value}>{date.format(new Date(value))}</time>
-}
+import { Icon, Navigation, Timestamp, cityNames, modes, levels, sourceNames } from './AppShell'
 
 function JobRow({ job }: { job: RecentJob }) {
   return <li className="job-row">

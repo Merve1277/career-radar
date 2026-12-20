@@ -1,0 +1,61 @@
+import { useEffect, useRef, useState } from 'react'
+
+const paths = {
+  search: 'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M16 16l6 6',
+  filters: 'M3 7h4m4 0h10M3 17h10m4 0h4 M7 5h4v4H7z M13 15h4v4h-4z',
+  pin: 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  monitor: 'M2 4h20v13H2z M12 17v4 M7 21h10',
+  arrow: 'M14 5l7 7-7 7 M3 12h18',
+  overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  recent: 'M3 7h18v14H3z M8 7V3h8v4 M3 12q9 4 18 0 M12 13v3',
+  sources: 'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',
+  refresh: 'M20 10a8 8 0 1 0-1 7 M20 4v6h-6',
+  menu: 'M3 6h18 M3 12h18 M3 18h18',
+  back: 'M10 5l-7 7 7 7 M3 12h18',
+}
+
+export function Icon({ name }: { name: keyof typeof paths }) {
+  return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
+}
+
+const sections = { overview: 'Genel bakış', recent: 'Son ilanlar', sources: 'Kaynaklar' } as const
+
+export function Navigation({ ready, discovery = false }: { ready: boolean, discovery?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const [hash, setHash] = useState(location.hash)
+  useEffect(() => {
+    const update = () => setHash(location.hash)
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  return <header className="rail" onKeyDown={event => {
+    if (event.key === 'Escape') { setOpen(false); toggle.current?.focus() }
+  }}>
+    <a className="wordmark" href="/"><span className="brand-symbol" aria-hidden="true"><span /></span>
+      CareerRadar<span className="brand-period">.</span></a>
+    <button className="menu-toggle" ref={toggle} aria-expanded={open} aria-controls="navigation"
+      onClick={() => setOpen(!open)}><Icon name="menu" />Menü</button>
+    <nav id="navigation" aria-label="Uygulama" data-open={open}>
+      {(Object.keys(sections) as Array<keyof typeof sections>).map(id =>
+        (ready || id === 'overview') && <a key={id} href={(discovery ? '/dashboard' : '') + '#' + id} onClick={() => setOpen(false)}
+          aria-current={!discovery && (hash || '#overview') === '#' + id ? 'location' : undefined}>
+          <Icon name={id} />{sections[id]}</a>)}
+      <a href="/jobs" aria-current={discovery ? 'page' : undefined}><Icon name="search" />İlanları keşfet</a>
+      <a className="return-home" href="/"><Icon name="back" />Ana sayfa</a>
+    </nav>
+  </header>
+}
+
+export const cityNames: Record<string, string> = { '06': 'Ankara', '34': 'İstanbul', '35': 'İzmir' }
+export const modes = { HYBRID: 'Hibrit', REMOTE: 'Uzaktan', ONSITE: 'Ofiste' }
+export const levels = { INTERN: 'Staj', NEW_GRAD: 'Yeni mezun', JUNIOR: 'Junior' }
+export const sourceNames: Record<string, string> = { DEMO_JSON: 'Demo JSON', DEMO_FEED: 'Demo Feed' }
+const date = new Intl.DateTimeFormat('tr-TR', {
+  day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul',
+})
+
+export function Timestamp({ value }: { value: string }) {
+  return <time dateTime={value}>{date.format(new Date(value))}</time>
+}

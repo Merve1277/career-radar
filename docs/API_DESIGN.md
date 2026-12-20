@@ -2,7 +2,7 @@
 
 Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak GET /actuator/health/readiness ve GET /actuator/health/liveness yollarında sunulur. Readiness veritabanına bağlıdır; yanıt yalnızca status alanını içerir. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [veri modeli](DATA_MODEL.md) ile aynıdır. Türkçe etiketleri arayüz üretir. Tüm kişisel uçlarda hesap oturumdan alınır.
 
-M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Aşağıdaki ilan, kaynak rehberi ve kişisel API uçları taslaktır ve henüz yayımlanmamıştır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
+M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano ve ilan araması uygulanmıştır. İlan detayı, kaynak rehberi ve kişisel API uçları taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
 
 ## M3.1 genel bakış (uygulandı)
 
@@ -43,26 +43,41 @@ Canlı sorgu GET /live-jobs?source=JOOBLE&q=java&location=Ankara&page=0 biçimin
 
 Manuel takip POST/PUT gövdesinde title, company (isteğe bağlı), applyUrl ve status yer alır. Geçerli HTTPS URL sunucuda doğrulanır; sunucu hedefe istek göndermez. Aynı üye ve URL için yeni POST 409 döndürür. Yanıt id, title, company, applyUrl, status, updatedAt içerir. Diğer hesapların kayıtlarına erişim 404 ile reddedilir.
 
-## Arama örneği
+## M3.2 ilan arama (uygulandı)
 
-GET /api/v1/jobs?q=java&cityCode=35&level=INTERN&workMode=HYBRID&skill=sql&page=0&size=20
+`GET /api/v1/jobs?q=sql&cityCode=35&level=INTERN&employmentType=INTERNSHIP&workMode=HYBRID&skill=java&page=0&size=6&sort=NEWEST`
 
-Filtreler AND ile birleşir. q en fazla 100 karakterdir. Tekrarlanan skill alanlarının tümü eşleşmelidir. Sayfa sıfırdan başlar, varsayılan boyut 20, üst sınır 50. Listeler items, page, size, hasNext döndürür. İlanlar ilk yayın, takipler güncelleme, bildirimler oluşturulma zamanına göre yeniden eskiye sıralanır. Eşitlikte id azalan sıradadır.
+Herkese açık salt okunur uç, pano ile aynı izinli demo kayıtlarını kullanır. Canlı istek yapmaz. Yanıt önbelleğe alınmaz. Filtreler AND ile birleşir.
+
+| Parametre | Sözleşme |
+|---|---|
+| q | En fazla 100 karakter. Başlık ve şirkette düz alt dize, teknolojide tam etiket. Türkçe büyük/küçük harf dönüşümü ardından ı ve i eşitlenir. % ve _ joker karakter değildir. |
+| cityCode | 01–81 arası iki basamaklı il kodu |
+| level | INTERN, NEW_GRAD, JUNIOR |
+| employmentType | FULL_TIME, PART_TIME, INTERNSHIP |
+| workMode | REMOTE, HYBRID, ONSITE |
+| skill | En fazla 30 kez tekrarlanabilir. En fazla 80 karakterlik her etiket aynı kayıtta bulunmalıdır. |
+| sort | NEWEST varsayılandır. İlk yayın ve UUID azalan sıradadır. OLDEST ikisini artan sıraya alır. TITLE normalize başlık artan, UUID azalan sıradadır. |
+| page, size | Sayfa sıfırdan başlar. API varsayılan boyutu 20, arayüz 6, sınırlar 1–50. Aralık dışındaki pozitif sayfada dizi boş, toplamlar korunur. |
+
+Yanıt örneği tek kayıtlık bir sonuç kümesini gösterir.
 
 ```json
 {
   "items": [{
     "id": "9a94fa24-b99c-4708-9fcc-bf93eb124c60",
-    "title": "Java Stajyeri", "company": "Demo Yazılım",
-    "cityCode": "35", "level": "INTERN", "workMode": "HYBRID",
-    "skills": ["java", "sql"], "isDemo": true, "isOpen": true,
-    "firstPublishedAt": "2026-12-01T09:00:00Z",
-    "lastSeenAt": "2026-12-02T09:00:00Z", "isStale": false,
-    "matchScore": null, "matchReasons": []
+    "title": "Demo — Security Intern", "company": "Demo Fictional Studio 3",
+    "cityCode": "35", "level": "INTERN", "employmentType": "INTERNSHIP", "workMode": "HYBRID",
+    "skills": ["java", "sql"], "isDemo": true, "sourceCode": "DEMO_FEED",
+    "firstPublishedAt": "2026-12-01T09:00:00Z", "lastSeenAt": "2026-12-02T09:00:00Z"
   }],
-  "page": 0, "size": 20, "hasNext": false
+  "page": 0, "size": 6, "totalItems": 1, "totalPages": 1, "hasNext": false
 }
 ```
+
+Geçersiz, bilinmeyen veya skill dışında yinelenen parametreler 400 INVALID_FILTER üretir. Depolama erişimi kesilirse 503 SEARCH_UNAVAILABLE döner. Boş katalog 200 ve sıfır toplamla yanıtlanır. Şehir, seviye, istihdam türü ve çalışma biçimi null olabilir.
+
+## İlan detayı ve takip (taslak)
 
 Detayda sources dizisinin her öğesi name, applyUrl, lastSeenAt taşır. Kapalı ilanda bağlantılar kaldırılır. İçeriği silinmiş kayıtta yalnızca id, isOpen ve isDemo döner. Takip öğesi job, status, updatedAt içerir. Bildirim öğesi id, jobId, score, createdAt, readAt içerir. Eşleşme nedenleri örneğin SKILL:java ve LEVEL:JUNIOR biçimindedir.
 

@@ -55,7 +55,7 @@ public class JobNormalizer {
             throw new IllegalArgumentException("TOO_MANY_SKILLS");
         }
         return new NormalizedJob(externalId, title, company, fold(title), normalizedCompany,
-                cityCode, raw.level(), raw.workMode(), skills, dedupKey, raw.postedAt(), raw.expiresAt());
+                cityCode, raw.level(), raw.workMode(), skills, dedupKey, raw.postedAt(), raw.expiresAt(), raw.employmentType());
     }
 
     private String identifier(String value) {
