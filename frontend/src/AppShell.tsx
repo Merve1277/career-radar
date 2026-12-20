@@ -1,6 +1,8 @@
+import { useIdentity } from './useIdentity'
 import { useRef, useState } from 'react'
 
 const paths = {
+  account: 'M17 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M3 22a9 8 0 0 1 18 0',
   external: 'M14 3h7v7 M21 3L10 14 M10 5H4v15h15v-6',
   search: 'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M16 16l6 6',
   filters: 'M3 7h4m4 0h10M3 17h10m4 0h4 M7 5h4v4H7z M13 15h4v4h-4z',
@@ -20,13 +22,20 @@ export function Icon({ name }: { name: keyof typeof paths }) {
     strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
 }
 
+function IdentityLink() {
+  const { state } = useIdentity(false)
+  const signedIn = typeof state === 'object' && state.session.authenticated
+  return <a href={signedIn ? '/account' : '/login'}>
+    <Icon name="account" />{signedIn ? 'Hesabım' : 'Giriş yap'}</a>
+}
+
 const sections = [
   ['dashboard', 'overview', 'Genel bakış'],
   ['jobs', 'search', 'İlanları keşfet'],
   ['sources', 'sources', 'Kaynak rehberi'],
 ] as const
 
-export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sources' }) {
+export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sources' | 'account' }) {
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   return <header className="rail" onKeyDown={event => {
@@ -39,6 +48,8 @@ export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sourc
     <nav id="navigation" aria-label="Uygulama" data-open={open}>
       {sections.map(([path, icon, label]) => <a key={path} href={'/' + path}
         aria-current={current === path ? 'page' : undefined}><Icon name={icon} />{label}</a>)}
+      {current === 'account' ? <a href="/account" aria-current="page"><Icon name="account" />Hesabım</a>
+        : <IdentityLink />}
       <a className="return-home" href="/"><Icon name="back" />Ana sayfa</a>
     </nav>
   </header>

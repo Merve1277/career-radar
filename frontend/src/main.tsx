@@ -1,3 +1,4 @@
+import { AccountPage, Login } from './Identity'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Details, Directory } from './CatalogPages'
@@ -10,6 +11,8 @@ import './index.css'
 
 function Page() {
   const path = location.pathname
+  if (path === '/login') return <Login />
+  if (path === '/account') return <AccountPage />
   if (path === '/dashboard') return <Dashboard />
   if (path === '/jobs') return <Discovery />
   if (path.startsWith('/jobs/')) return <Details id={path.slice(6)} />

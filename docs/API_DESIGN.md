@@ -2,7 +2,7 @@
 
 Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak GET /actuator/health/readiness ve GET /actuator/health/liveness yollarında sunulur. Readiness veritabanına bağlıdır; yanıt yalnızca status alanını içerir. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [veri modeli](DATA_MODEL.md) ile aynıdır. Türkçe etiketleri arayüz üretir. Tüm kişisel uçlarda hesap oturumdan alınır.
 
-M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano, ilan araması, ilan detayı ve kaynak rehberi uygulanmıştır. Kişisel API uçları taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
+M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano, ilan araması, ilan detayı ve kaynak rehberi uygulanmıştır. M4.1 oturum uçları ile GET /me uygulanmıştır. Diğer kişisel uçlar taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
 
 ## M3.1 genel bakış (uygulandı)
 
@@ -16,9 +16,10 @@ Herkese açık `GET /api/v1/dashboard` parametre almaz. 200 yanıtı `Cache-Cont
 
 | Yöntem ve yol | Erişim | Başarı |
 |---|---|---|
-| GET /session | Herkes | 200 authenticated ve csrfToken. Önbelleğe alınmaz |
-| GET /auth/login | Herkes | 302 OIDC sağlayıcısına yönlendirme |
+| GET /session | Herkes | 200 authenticated, loginAvailable, csrfToken, timeoutSeconds. Önbelleğe alınmaz |
+| GET /auth/login | Herkes | 302 sabit /oauth2/authorization/career yolu üzerinden OIDC sağlayıcısına yönlendirme, yapılandırılmamışsa 503 |
 | POST /auth/logout | Üye | 204 oturumu sonlandırır |
+| GET /me | Üye | 200 yalnız id ve createdAt, oturumsuz 401 |
 | GET /jobs | Herkes | 200 açık ilan sayfası |
 | GET /jobs/{jobId} | Herkes | 200 job, description, requirements ve sources |
 | GET /source-directory | Herkes | 200 kurum adı, kategori, resmi URL ve durum |
@@ -36,6 +37,8 @@ Herkese açık `GET /api/v1/dashboard` parametre almaz. 200 yanıtı `Cache-Cont
 | GET /me/notifications | Üye | 200 bildirim sayfası, isteğe bağlı unread=true |
 | PUT /me/notifications/{id}/read | Üye | 204 ilk okuma zamanını korur |
 | DELETE /me | Üye | 204 yeniden doğrulanmış oturumla hesabı siler |
+
+M4.1 için GET /session yanıtındaki maskelenmiş değeri X-CSRF-TOKEN başlığına yazın. Girişten önceki veya başka oturumdaki değer kabul edilmez. POST /auth/logout başarısı 204, eksik veya geçersiz CSRF 403 döndürür. Geçerli CSRF ile anonim çıkış 401 döner. GET /me hesap seçen parametre kabul etmez, kimlik güvenlik bağlamından alınır. Tarayıcıdaki /account sayfası yalnız uygulama kabuğunu sunar. Hesap verisi bu HTML içinde yer almaz.
 
 OIDC dönüşünü Spring Security yönetir. Giriş sonrası yalnızca uygulama içi göreli yola dön. Yazmalarda X-CSRF-TOKEN başlığı gerekir. Girişten sonra oturum bilgisini yenile. Kişiselleştirilmiş yanıtları paylaşılan önbelleğe koyma. Tarama başlatan herkese açık uç yoktur.
 

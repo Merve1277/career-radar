@@ -39,4 +39,20 @@ class FoundationTest {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).isEqualTo("{\"status\":\"UP\"}");
     }
+
+    @Test
+    void defaultProfileHasSecureCookiesAndNoLoginProvider() throws Exception {
+        var client = HttpClient.newHttpClient();
+        String base = "http://localhost:" + port + "/api/v1/";
+        var response = client.send(HttpRequest.newBuilder(URI.create(base + "session")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("set-cookie").orElseThrow()
+                .matches(".*Secure.*HttpOnly.*SameSite=Lax.*")).isTrue();
+        var data = new tools.jackson.databind.json.JsonMapper().readTree(response.body());
+        assertThat(data.get("authenticated").asBoolean()).isFalse();
+        assertThat(data.get("loginAvailable").asBoolean()).isFalse();
+        assertThat(client.send(HttpRequest.newBuilder(URI.create(base + "auth/login")).build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(503);
+    }
 }

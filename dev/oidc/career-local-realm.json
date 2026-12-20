@@ -1,0 +1,41 @@
+{
+  "realm": "career-local",
+  "displayName": "CareerRadar", "loginTheme": "careerradar",
+  "internationalizationEnabled": true, "supportedLocales": ["tr"], "defaultLocale": "tr",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "bruteForceProtected": true,
+  "clients": [{
+    "clientId": "career-local",
+    "name": "CareerRadar",
+    "enabled": true,
+    "protocol": "openid-connect",
+    "publicClient": true,
+    "standardFlowEnabled": true,
+    "implicitFlowEnabled": false,
+    "directAccessGrantsEnabled": false,
+    "serviceAccountsEnabled": false,
+    "fullScopeAllowed": false,
+    "attributes": { "pkce.code.challenge.method": "S256" },
+    "redirectUris": [
+      "http://127.0.0.1:5173/login/oauth2/code/career",
+      "http://127.0.0.1:5183/login/oauth2/code/career",
+      "http://127.0.0.1:8080/login/oauth2/code/career",
+      "http://127.0.0.1:18085/login/oauth2/code/career"
+    ],
+    "defaultClientScopes": ["basic"],
+    "optionalClientScopes": []
+  }],
+  "requiredActions": [{ "alias": "VERIFY_PROFILE", "name": "Verify Profile", "providerId": "VERIFY_PROFILE", "enabled": false, "defaultAction": false }],
+  "users": [{
+    "id": "ed499ccc-3b8a-4be1-a97c-ff44188ab016",
+    "username": "demo",
+    "enabled": true,
+    "requiredActions": [],
+    "credentials": [{ "type": "password", "value": "${CAREER_DEMO_PASSWORD}", "temporary": false }]
+  }]
+}

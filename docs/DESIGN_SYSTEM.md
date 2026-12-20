@@ -75,3 +75,7 @@ Geçişler 120–180 ms ile sınırlı tutulur. M1 giriş animasyonunun 420 ms s
 Mevcut M1 renk değişkenleri frontend/src/index.css içinde yer alır. Dashboard geliştirmesinde aynı tokenları genişlet, tekrar eden bileşenleri ihtiyaç ortaya çıktığında paylaş. Bu belge ilerideki ekranlar için yön belirler; uygulanmamış bileşenler mevcut ürün özelliği olarak sunulmaz.
 
 Her yeni ekran için gerçek veri veya etiketli sentetik fixture ile masaüstü ve mobil önizleme al. Taşma, metin kontrastı, klavye erişimi, loading/empty/error ve kontrol davranışlarını test et. Harici referans kullanılmışsa referansın hangi tasarım ilkesine ilham verdiğini belgele.
+
+## M4.1 giriş ve hesap
+
+Giriş ekranı masaüstünde solda Bricolage Grotesque ve Fraunces başlık, sağda lavanta zeminli özgün radar ve kullanıcı işareti kullanır. Mobilde metin ve giriş eylemi görselden önce gelir. Kimlik bilgileri yalnız sağlayıcı ekranına girilir. Pano ve rehber anonim kalır. Ana menü oturum durumuna göre Giriş yap veya Hesabım sunar. Hesap ekranı oluşturma tarihini ve yerel çıkış eylemini gösterir. Oturum bilgileri hatalarda veya süre dolduğunda kaldırılır.

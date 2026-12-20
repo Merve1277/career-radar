@@ -20,6 +20,10 @@ Arayüz filtreleri URL’de tutar, formları ve yükleniyor, boş, hata durumlar
 
 Her modül kendi tablolarına yazar. Diğer modüller yalnızca açık servisleri çağırır. Web katmanı persistence nesnesi döndürmez. M2.1, M1’de mevcut olan Spring JDBC (JdbcTemplate) ve Flyway ile uygulanır. PostgreSQL upsert, kısıt ve işlem kilitleri nedeniyle bu aşamada ek ORM bağımlılığı eklenmez. Akışlarda ağ çağrısını veritabanı işlemi dışında tut.
 
+## Kimlik sınırı
+
+M4.1 kararında tek OIDC sağlayıcısı ve sunucuda HttpSession kullanıldı. [Kimlik mimarisi](AUTHENTICATION.md) yerel Keycloak kararını, doğrulama zincirini ve üretim öncesi koşulları açıklar. identity modülü issuer ve subject çiftini uygulama UUID’sine dönüştürür. Diğer modüller accounts tablosunu doğrudan okumaz. Katalog, sağlık uçları ve rehber anonim kalır.
+
 ## Kaynak kabulü ve toplama
 
 19 Aralık 2026 kaynak araştırmasında yeniden yayın izni doğrulanmış canlı kaynak bulunmadı. [Kaynak entegrasyon planı](SOURCE_INTEGRATION_PLAN.md) canlı adaptörlerin onay kapısını ve dönüşümlerini tanımlar. Her kaynak varsayılan olarak kapalıdır. Etkinleştirmeden önce API veya feed sahibi, izin kanıtı, izinli alanlar, gösterim ve atıf koşulları, saklama süresi, kota, silme yükümlülüğü ve yeniden inceleme tarihini kaydet. Erişilebilirlik tek başına izin değildir. Süresi dolan veya iptal edilen kaynağı durdur, gösterimden çıkar ve gerektiğinde verisini sil. Oturum çerezi devralma, CAPTCHA aşma veya izinsiz tarama yok.

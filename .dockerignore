@@ -10,3 +10,6 @@
 **/*.p12
 **/*.jks
 **/secrets
+
+# Local identity provider only
+dev/oidc/

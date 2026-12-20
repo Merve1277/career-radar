@@ -1,18 +1,20 @@
 # PostgreSQL veri modeli
 
-M1 V1 temeli, M2.1 V2/V3 katalog şeması ve M2.2 V4 Jooble istek durumu ve M2.3 V5 lease/çalışma geçmişi ile M3.2 V6 istihdam türü ve M3.3 V7 isteğe bağlı ilan metinleri uygulanmıştır. Hesap, takip ve bildirim tabloları halen mantıksal taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
+M1 V1 temeli, M2.1 V2/V3 katalog şeması ve M2.2 V4 Jooble istek durumu ve M2.3 V5 lease/çalışma geçmişi ile M3.2 V6 istihdam türü ve M3.3 V7 isteğe bağlı ilan metinleri uygulanmıştır. M4.1 V8 accounts tablosunu ekler. Profil, takip ve bildirim tabloları mantıksal taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
 
 ## Hesap ve takip
 
 | Tablo | Alanlar ve kısıtlar |
 |---|---|
-| accounts | issuer, subject birlikte benzersiz. E-posta veya parola tutulmaz |
+| accounts | id UUID, issuer VARCHAR(512) ve subject VARCHAR(255) birlikte benzersiz ve zorunlu, created_at TIMESTAMPTZ. E-posta, ad, parola ve sağlayıcı belirteçleri tutulmaz |
 | profiles | account_id aynı zamanda birincil anahtar. city_code, level, work_mode isteğe bağlı. skills text[] boş başlayabilir. alerts_enabled varsayılan false, alerts_since ve checked_until isteğe bağlı |
 | tracked_jobs | account_id, job_id birlikte benzersiz. status zorunlu |
 | manual_tracked_jobs | account_id, title, company, apply_url, status. Başlık ve bağlantı zorunlu, şirket isteğe bağlı. (account_id, apply_url) benzersiz |
 | notifications | account_id, job_id birlikte benzersiz. score 0–100, read_at boşsa okunmamış |
 
-Hesap 0 veya 1 profile, çok sayıda takip ve bildirime sahiptir. Hesap silinince profiles, tracked_jobs, manual_tracked_jobs ve notifications tablolarında CASCADE uygulanır. Profil silinince tarama durur, takipler ve geçmiş bildirimler kalır. Okunmuş bildirimi tekrar üretme.
+V8 doğrulanmış OIDC kimliğini (issuer, subject) üzerinden tek bir atomik INSERT ON CONFLICT ile eşler. İki sağlayıcıdaki aynı subject farklı hesaplara aittir. Oturum bilgisi veritabanında tutulmaz. Yerel sağlayıcı ile üretim aynı veritabanını paylaşmamalıdır.
+
+İleri aşama taslağında hesap 0 veya 1 profile, çok sayıda takip ve bildirime sahiptir. Hesap silinince profiles, tracked_jobs, manual_tracked_jobs ve notifications tablolarında CASCADE uygulanır. Profil silinince tarama durur, takipler ve geçmiş bildirimler kalır. Okunmuş bildirimi tekrar üretme.
 
 Takip durumları SAVED, APPLIED, INTERVIEW, OFFER, REJECTED, WITHDRAWN. Kullanıcı hatasını düzeltebilmesi için durumlar arasında serbest geçiş vardır. İlk kayıt herhangi bir geçerli durumla açılabilir.
 

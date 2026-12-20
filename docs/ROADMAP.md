@@ -36,7 +36,9 @@ M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıy�
 
 ## M4 — Hesap ve takip
 
-Tek OIDC sağlayıcısını seç. Profil, takip, dış ilan URL'siyle manuel kişisel kayıt ve hesap silmeyi ekle. Manuel kayıtlar için belgelenen sahiplik, doğrulama ve silme kurallarını uygula.
+**M4.1 — Kimlik ve hesap temeli.** Yerel Keycloak, Spring Security OIDC, sunucu oturumu, V8 hesap kaydı, giriş ve çıkış, oturum bilgisi, korumalı hesap ucu ve erişilebilir giriş ekranı. [Karar ve güvenlik sınırları](AUTHENTICATION.md). M3 sınırlamaları korunur. Profil, kaydetme, başvuru takibi, hesap silme ve üretim sağlayıcısı bu teslimde yoktur.
+
+**Sonraki aşamalar** — Profil, takip, dış ilan URL'siyle manuel kişisel kayıt ve hesap silmeyi ekle. Manuel kayıtlar için belgelenen sahiplik, doğrulama ve silme kurallarını uygula.
 
 **Kabul** — İki test hesabı birbirinin verisini okuyamaz veya değiştiremez. Eksik CSRF belirteci 403 döndürür. Yinelenen PUT tek takip oluşturur. Kapanan ilan takipte kalır. Silinen hesabın oturumu geçersizdir, kişisel satır sayısı sıfırdır. Ortak katalog korunur. Kullanıcı resmi bir dış ilan URL'sini elle ekleyip durumunu güncelleyebilir; başka kullanıcı erişemez. API verisi için izinli olmayan içerik saklanmaz.
 
@@ -58,6 +60,6 @@ Puanlamayı, açıklamaları ve zamanlanmış bildirim taramasını tamamla.
 |---|---|---|
 | Türkiye’ye uygun ilan hacmi ve kullanım hakları | M2 pilot, M6 doğrulama | Jooble öncelikli; Remotive ikinci. İzin yoksa rehber, manuel takip ve etiketli demo sürdürülür |
 | Aynı pozisyonun farklı URL’lerle yayımlanması | M2 | Yanlış birleştirmeyi azaltmak için ayrı göster |
-| OIDC sağlayıcısı ve barındırma maliyeti | M4 öncesi | Tek sağlayıcı, tek sunucu. Kesintisiz hizmet garantisi yok |
+| Üretim OIDC sağlayıcısı ve barındırma maliyeti | Canlı öncesi | Tek sağlayıcı, tek sunucu. Kesintisiz hizmet garantisi yok |
 | Saklama, yedekler, yurt dışı aktarım ve silme | Gerçek kullanıcı verisi alınmadan | Sentetik hesaplarla test et |
 | Bildirim eşiği ve filtre öncelikleri | Pilot sonrası | Kullanıcı geri bildirimiyle yeniden değerlendir |

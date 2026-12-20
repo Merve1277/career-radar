@@ -2,9 +2,11 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M3 demo kapsamı tamamlandı. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
+**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli incelemeye hazır. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
 
 ## Belgeler
+
+- [Yerel kimlik sağlayıcısı ve oturum güvenliği](docs/AUTHENTICATION.md)
 
 - [M3 kalite raporu ve ekran görüntüleri](docs/M3_QA.md)
 - [Resmi bağlantı kontrolleri](docs/SOURCE_VERIFICATION.md)
@@ -42,7 +44,7 @@ docker compose up --build
 
 [CareerRadar](http://localhost:8080) · [Readiness](http://localhost:8080/actuator/health/readiness) · [Liveness](http://localhost:8080/actuator/health/liveness)
 
-Readiness veritabanı kullanılabilirken HTTP 200, bağlantı yokken HTTP 503 üretir. Flyway başlangıçta bekleyen V1–V7 geçişlerini sırayla uygular. Docker Compose veritabanını named volume ile korur. Durdurmak için docker compose down kullanılır; volume korunur.
+Readiness veritabanı kullanılabilirken HTTP 200, bağlantı yokken HTTP 503 üretir. Flyway başlangıçta bekleyen V1–V8 geçişlerini sırayla uygular. Docker Compose veritabanını named volume ile korur. Durdurmak için docker compose down kullanılır; volume korunur.
 
 ## Kaynak kodla geliştirme
 
@@ -116,9 +118,26 @@ Doğrulama için [İzmir’deki hibrit stajları](http://localhost:8080/jobs?cit
 
 [Kaynak rehberi](http://localhost:8080/sources) demo yüklemesi olmadan da çalışır. Kurum adı ve kategori birlikte filtrelenir. Bağlantılar yalnızca kullanıcı açtığında yeni sekmeye gider. Kurumlar otomatik izlenmez. Rehberdeki sayı kurum sayısıdır. Vite üzerinde aynı yollar 5173 portundadır.
 
+## M4.1 yerel oturum açma
+
+Normal Compose kurulumunda sağlayıcı tanımlı değildir. İlanları ve rehberi giriş yapmadan kullanabilirsiniz. OIDC denemesi için Docker, uygulama için Java 17, Keycloak için ayrıca JDK 21 ve frontend için Node 24 gerekir. Mac dışında betik için JAVA_HOME değerini JDK 21’e ayarlayın. Ücretli hizmet veya bulut hesabı gerekmez.
+
+1. Depo kökünde `docker compose up -d db` ile PostgreSQL’i açın. Ayrı bir terminalde `./dev/oidc/start.sh` çalıştırın. Yalnız bu denemede kullanacağınız en az 12 karakterlik geçici bir parola seçin. Gerçek hesap bilgisi kullanmayın. Betik giriş sırasında parolayı göstermez. Keycloak 127.0.0.1:18181 üzerinde başlayana kadar bekleyin.
+2. İkinci terminalde yerel DB değişkenlerini yukarıdaki gibi yükleyin. Java 17 ile depo kökünden aşağıdaki komutları çalıştırın. 8080 doluysa farklı bir SERVER_PORT kullanıp Vite için BACKEND_URL tanımlayın.
+
+```sh
+export DB_URL="jdbc:postgresql://localhost:$DB_PORT/$DB_NAME"
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local-oidc -Dspring-boot.run.arguments=--spring.config.additional-location=file:../dev/oidc/
+```
+
+3. Üçüncü terminalde frontend dizininden `npm ci` ve `npm run dev` çalıştırın. [Giriş sayfasını](http://127.0.0.1:5173/login) açın. Tarayıcıda 127.0.0.1 kullanın. localhost farklı bir çerez kökenidir. Keycloak’a yönlendirildiğinizde kullanıcı adı olarak `demo`, parola olarak birinci adımda seçtiğiniz değeri kullanın. [Hesabım](http://127.0.0.1:5173/account) ekranından çıkış yapabilirsiniz.
+
+Betik Docker imajından sabitlenmiş dağıtımı geçici dizine çıkarır ve Keycloak’ı yerel JVM’de çalıştırır. Ctrl+C ile durdurun. Yeni başlatmada parola yeniden seçilir. İçe aktarılan yerel kimlik sabittir. Bu kurulum yalnız izole geliştirme veritabanıyla kullanılmalıdır. [Mimari ve testler](docs/AUTHENTICATION.md).
+
 ## Test ve derleme
 
-PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1, M3.2 ve M3.3 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration ve search_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
+PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1, M3.2, M3.3 ve M4.1 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration, search_integration ve identity_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
 
 ## Sürüm tercihleri
 
@@ -129,7 +148,7 @@ PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizin
 - Bricolage Grotesque Variable ve Fraunces Variable 5.3.2, yerel Fontsource paketleri. Radar illüstrasyonu CSS ile oluşturulur.
 - PostgreSQL 17 Alpine; Flyway ve PostgreSQL JDBC sürümleri Spring Boot dependency management tarafından seçilir.
 
-## M3 regresyonu
+## Regresyon
 
 Ayrı test veritabanını yukarıdaki gibi hazırladıktan sonra depo kökünden çalıştırın. DB_URL, DB_USERNAME ve DB_PASSWORD yalnız yerel test ortamından alınır.
 
