@@ -105,7 +105,9 @@ class JobSearchIntegrationTest {
 
     @Test
     void rejectsMalformedAndAmbiguousParameters() throws Exception {
-        for (String query : java.util.List.of("size=51", "page=-1", "size=0", "cityCode=82", "sort=title%3B",
+        assertThat(get("size=50", 200).get("size").asInt()).isEqualTo(50);
+        assertThat(get("page=2147483647&size=50", 200).get("totalItems").asInt()).isEqualTo(17);
+        for (String query : java.util.List.of("page=%2B1", "size=1e1", "page=2147483648", "page=", "size=51", "page=-1", "size=0", "cityCode=82", "sort=title%3B",
                 "level=CEO", "employmentType=BAD", "workMode=BAD", "page=1&page=2", "q=" + "x".repeat(101))) {
             assertThat(get(query, 400).get("code").asString()).isEqualTo("INVALID_FILTER");
         }

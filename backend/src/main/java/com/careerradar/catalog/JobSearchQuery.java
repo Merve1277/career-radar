@@ -52,13 +52,19 @@ class JobSearchQuery {
             params.addValue("skill" + i, filters.skills().get(i));
         }
 
-        long total = jdbc.queryForObject(VisibleJobs.SQL + "SELECT count(*)" + where, params, Long.class);
-        long pages = (total + filters.size() - 1) / filters.size();
-        if (filters.page() >= pages) return new Page(List.of(), filters.page(), filters.size(), total, pages, false);
         params.addValue("size", filters.size()).addValue("offset", (long) filters.page() * filters.size());
-        // Only server-owned enum constants supply ORDER BY syntax.
-        var items = jdbc.query(VisibleJobs.SQL + "SELECT *" + where + " ORDER BY " + filters.sort().order
-                + " LIMIT :size OFFSET :offset", params, (r, i) -> item(r));
+        // Count the same deduplicated rows without repeating the visibility sort.
+        record Hit(Item item, long total) {}
+        var hits = jdbc.query(VisibleJobs.SQL + "SELECT *, count(*) OVER () AS total" + where
+                + " ORDER BY " + filters.sort().order + " LIMIT :size OFFSET :offset",
+                params, (r, i) -> new Hit(item(r), r.getLong("total")));
+        long total = hits.isEmpty() ? 0 : hits.get(0).total();
+        if (hits.isEmpty() && filters.page() > 0) {
+            // An out-of-range page has no row to carry the window count.
+            total = jdbc.queryForObject(VisibleJobs.SQL + "SELECT count(*)" + where, params, Long.class);
+        }
+        long pages = (total + filters.size() - 1) / filters.size();
+        var items = hits.stream().map(Hit::item).toList();
         return new Page(items, filters.page(), filters.size(), total, pages, filters.page() + 1L < pages);
     }
 

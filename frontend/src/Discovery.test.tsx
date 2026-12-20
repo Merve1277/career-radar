@@ -63,3 +63,11 @@ it('rejects inconsistent metadata and non-demo records', async () => {
     await expect(searchJobs(parseFilters('?page=2'), new AbortController().signal)).rejects.toThrow('Invalid search response')
   }
 })
+
+it.each(['?page=1e2', '?size=0x10', '?page=1&page=2', '?size=', '?size=51', '?page=2147483648'])(
+  'rejects malformed or out-of-range pagination before a network request (%s)', async search => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    await expect(searchJobs(parseFilters(search), new AbortController().signal)).rejects.toThrow(RangeError)
+    expect(fetch).not.toHaveBeenCalled()
+  })

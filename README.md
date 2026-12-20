@@ -2,9 +2,12 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M1 geliştirme ortamı, M2.1 sentetik katalog, M2.2 Jooble Türkiye arama adaptörü, M2.3 sentetik kaynak zamanlayıcısı ile M3.1 genel bakış panosu ve M3.2 ilan keşfi ile M3.3 ilan detayı ve kaynak rehberi. Jooble entegrasyonu varsayılan olarak kapalıdır. Yetkili canlı kullanım sonraki aşamalardadır.
+**Durum** — M3 demo kapsamı tamamlandı. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
 
 ## Belgeler
+
+- [M3 kalite raporu ve ekran görüntüleri](docs/M3_QA.md)
+- [Resmi bağlantı kontrolleri](docs/SOURCE_VERIFICATION.md)
 
 - [Veri toplama işletimi](docs/INGESTION_OPERATIONS.md) — Zamanlayıcı, lease, retry, kota ve kurtarma
 - [Tasarım sistemi](docs/DESIGN_SYSTEM.md) — Editoryal marka ve açık renkli ürün ekranları
@@ -39,7 +42,7 @@ docker compose up --build
 
 [CareerRadar](http://localhost:8080) · [Readiness](http://localhost:8080/actuator/health/readiness) · [Liveness](http://localhost:8080/actuator/health/liveness)
 
-Readiness veritabanı kullanılabilirken HTTP 200, bağlantı yokken HTTP 503 üretir. Flyway başlangıçta V1 migration çalıştırır. Docker Compose veritabanını named volume ile korur. Durdurmak için docker compose down kullanılır; volume korunur.
+Readiness veritabanı kullanılabilirken HTTP 200, bağlantı yokken HTTP 503 üretir. Flyway başlangıçta bekleyen V1–V7 geçişlerini sırayla uygular. Docker Compose veritabanını named volume ile korur. Durdurmak için docker compose down kullanılır; volume korunur.
 
 ## Kaynak kodla geliştirme
 
@@ -125,6 +128,19 @@ PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizin
 - React 19.3.1, Vite 8.4.4, TypeScript 7.1.2, Tailwind CSS 4.3.5, Vitest 5.1.2. Tam bağımlılık ağacı package-lock.json ile sabitlenir.
 - Bricolage Grotesque Variable ve Fraunces Variable 5.3.2, yerel Fontsource paketleri. Radar illüstrasyonu CSS ile oluşturulur.
 - PostgreSQL 17 Alpine; Flyway ve PostgreSQL JDBC sürümleri Spring Boot dependency management tarafından seçilir.
+
+## M3 regresyonu
+
+Ayrı test veritabanını yukarıdaki gibi hazırladıktan sonra depo kökünden çalıştırın. DB_URL, DB_USERNAME ve DB_PASSWORD yalnız yerel test ortamından alınır.
+
+```sh
+(cd backend && ./mvnw -B clean verify)
+(cd frontend && npm ci && npm run typecheck && npm test && npm run build && npm audit)
+git diff --check
+gitleaks git --redact --log-opts="origin/main..HEAD" .
+```
+
+Gitleaks ayrı bir yerel araçtır. Tarayıcı akışları, kesinti senaryoları, veri hacmi ve sınırlamalar [M3 kalite raporunda](docs/M3_QA.md) yer alır. Kesinti ve yük testleri için yalnızca atılabilir bir ortam kullanın.
 
 ## Gizli bilgiler
 

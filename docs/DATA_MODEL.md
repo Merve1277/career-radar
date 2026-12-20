@@ -36,7 +36,7 @@ Manuel takip satırlarında jobs yabancı anahtarı yoktur; sahiplik account_id 
 
 V6 ile listings.employment_type alanı eklendi. CHECK kısıtı FULL_TIME, PART_TIME ve INTERNSHIP değerlerini kabul eder. Bilinmeyen değer null kalır. Deneyim seviyesi, istihdam türü ve çalışma biçimi bağımsız alanlardır. Sentetik roller bu üç alanı birlikte tanımlar. V6 yalnız bilinen demo kaynak, şirket, başlık ve dış kimlik kalıplarına uyan kayıtları yerinde günceller. İlan UUID’leri, dış kimlikler, şirketler ve tekilleştirme anahtarları korunur.
 
-Pano ve arama aynı görünürlük sorgusunu kullanır. İzinli ve aktif, süresi dolmamış satırlar arasından son görülme zamanı ve ardından kayıt UUID’si azalan sırada ilk satır seçilir. Arama, toplam ve sayfalama bu seçimden sonra uygulanır. Sayı ve sonuç sorguları tek bir salt okunur REPEATABLE READ işlemi içinde çalışır.
+Pano ve arama aynı görünürlük sorgusunu kullanır. İzinli ve aktif, süresi dolmamış satırlar arasından son görülme zamanı ve ardından kayıt UUID’si azalan sırada ilk satır seçilir. Arama, toplam ve sayfalama bu seçimden sonra uygulanır. M3.4 ile toplam, sayfalamadan önce COUNT(*) OVER () kullanılarak aynı sorguda hesaplanır. Yalnız ilk sayfadan sonraki boş sayfalarda toplam için ikinci sorgu gerekir. İki okuma da aynı salt okunur REPEATABLE READ işlemi içindedir. [Sorgu planı ve ölçümler](M3_QA.md) mevcut indeksleri koruma kararını açıklar.
 
 ## M3.3 ilan içeriği
 

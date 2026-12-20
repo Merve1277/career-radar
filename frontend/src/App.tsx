@@ -93,7 +93,7 @@ export default function App() {
       </main>
       <footer className="shell colophon">
         <span>CareerRadar</span>
-        <span>Proje temeli · M1</span>
+        <span>Demo sürümü</span>
       </footer>
     </div>
   )

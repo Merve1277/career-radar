@@ -58,7 +58,7 @@ Herkese açık salt okunur uç, pano ile aynı izinli demo kayıtlarını kullan
 | workMode | REMOTE, HYBRID, ONSITE |
 | skill | En fazla 30 kez tekrarlanabilir. En fazla 80 karakterlik her etiket aynı kayıtta bulunmalıdır. |
 | sort | NEWEST varsayılandır. İlk yayın ve UUID azalan sıradadır. OLDEST ikisini artan sıraya alır. TITLE normalize başlık artan, UUID azalan sıradadır. |
-| page, size | Sayfa sıfırdan başlar. API varsayılan boyutu 20, arayüz 6, sınırlar 1–50. Aralık dışındaki pozitif sayfada dizi boş, toplamlar korunur. |
+| page, size | Sayfa sıfırdan başlar ve en fazla 2147483647 olabilir. İki değer de 1–10 ASCII rakamından oluşur. İşaret, boş değer, ondalık, bilimsel gösterim ve yinelenen parametreler reddedilir. API varsayılan boyutu 20, arayüz 6, sınırlar 1–50. Aralık dışındaki pozitif sayfada dizi boş, toplamlar korunur. |
 
 Yanıt örneği tek kayıtlık bir sonuç kümesini gösterir.
 

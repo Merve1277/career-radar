@@ -32,8 +32,8 @@ record JobFilters(String q, String cityCode, JobLevel level, EmploymentType empl
         });
         String q = params.getFirst("q");
         String city = params.getFirst("cityCode");
-        int page = Integer.parseInt(params.containsKey("page") ? params.getFirst("page") : "0");
-        int size = Integer.parseInt(params.containsKey("size") ? params.getFirst("size") : "20");
+        int page = number(params.getFirst("page"), 0);
+        int size = number(params.getFirst("size"), 20);
         if (page < 0 || size < 1 || size > 50 || (q != null && q.length() > 100)
                 || (city != null && !city.matches("0[1-9]|[1-7][0-9]|8[01]"))) {
             throw new IllegalArgumentException();
@@ -48,6 +48,12 @@ record JobFilters(String q, String cityCode, JobLevel level, EmploymentType empl
                 optional(EmploymentType.class, params.getFirst("employmentType")),
                 optional(WorkMode.class, params.getFirst("workMode")), skills,
                 params.containsKey("sort") ? Sort.valueOf(params.getFirst("sort")) : Sort.NEWEST, page, size);
+    }
+
+    private static int number(String value, int fallback) {
+        if (value == null) return fallback;
+        if (!value.matches("[0-9]{1,10}")) throw new IllegalArgumentException();
+        return Integer.parseInt(value);
     }
 
     private static <T extends Enum<T>> T optional(Class<T> type, String value) {

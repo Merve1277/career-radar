@@ -33,7 +33,7 @@
 }
 .discovery select:hover { border-color: var(--ink); }
 .applied { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.applied button { font-size: 13px; padding: 8px 12px; color: var(--ink); border-color: #b2a4de; max-width: 100%; }
+.applied button { font-size: 14px; gap: 6px; padding: 8px 12px; color: var(--ink); border-color: #817b90; max-width: 100%; }
 .applied .clear { border: none; text-decoration: underline; text-underline-offset: 4px; }
 .results { margin-top: 28px; }
 .results-head, .listing footer, .pages, .feedback { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

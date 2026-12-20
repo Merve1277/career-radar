@@ -28,7 +28,9 @@ M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıy�
 
 **M3.3 — İlan detayı ve kurum rehberi.** /jobs/{id} kaynak atıflarını ve mevcut ilan alanlarını gösterir. Panoya veya filtrelenmiş sonuçlara geri dönülebilir. /sources üzerinde resmi kurumlar ad ve kategoriyle aranır. Doğrulanmamış kariyer kanallarına bağlantı verilmez. Demo başvuruları, canlı kaynaklar ve kişisel işlemler kapalıdır.
 
-Herkese açık API ve Türkçe arayüzü bağla. Resmi kaynak rehberini kategori bazında sun. İzin alınan en az bir canlı API için kaynak atfı, bağlantı, kota kontrolü, izinli saklama ve anonim erişim uygula. İzin yoksa açıkça belirtilmiş demo modu kullan. API örneklerini sözleşme testlerine dönüştür.
+**M3.4 — Kalite doğrulaması.** 20 Aralık 2026 tarihinde demo akışları, hata kurtarma, erişilebilirlik, kaynak bağlantıları ve büyük sentetik katalog doğrulandı. [Sonuçlar ve sınırlar](M3_QA.md) kayıt altındadır. M3 demo kapsamı incelemeye hazırdır. Canlı erişim izni verilmedi. M4 ayrı onay bekler.
+
+**Aşama hedefi** — Herkese açık API ve Türkçe arayüzü bağla. Resmi kaynak rehberini kategori bazında sun. İzin alınan en az bir canlı API için kaynak atfı, bağlantı, kota kontrolü, izinli saklama ve anonim erişim uygula. İzin yoksa açıkça belirtilmiş demo modu kullan. API örneklerini sözleşme testlerine dönüştür.
 
 **Kabul** — Tarayıcı testinde İzmir, hibrit ve staj filtreleri doğru kayıtları döndürür. İstanbul, İzmir ve ı harfi için arama testleri geçer. Boş sonuç ve servis hatası farklı görünür. Demo etiketi liste ve detayda görünür, dış başvuru kapalıdır. Akış klavyeyle ve 360 piksel genişlikte tamamlanır.
 

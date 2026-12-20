@@ -32,10 +32,15 @@ export interface Filters {
 export function parseFilters(search: string): Filters {
   const params = new URLSearchParams(search)
   const get = (key: string) => params.get(key) ?? ''
+  const number = (key: string, fallback: number) => {
+    if (!params.has(key)) return fallback
+    const raw = get(key)
+    return params.getAll(key).length === 1 && /^[0-9]{1,10}$/.test(raw) ? Number(raw) : NaN
+  }
   return {
     q: get('q'), cityCode: get('cityCode'), level: get('level'), employmentType: get('employmentType'),
-    workMode: get('workMode'), sort: get('sort') || 'NEWEST', page: Number(get('page') || 0),
-    size: Number(get('size') || 6), skill: params.getAll('skill'),
+    workMode: get('workMode'), sort: get('sort') || 'NEWEST', page: number('page', 0),
+    size: number('size', 6), skill: params.getAll('skill'),
   }
 }
 
@@ -56,6 +61,10 @@ export function updateFilters(current: Filters, change: Partial<Filters>): Filte
 }
 
 export async function searchJobs(filters: Filters, signal: AbortSignal): Promise<JobPage> {
+  if (!Number.isInteger(filters.page) || !Number.isInteger(filters.size)
+    || filters.page < 0 || filters.page > 2147483647 || filters.size < 1 || filters.size > 50) {
+    throw new RangeError('Invalid filters')
+  }
   const params = new URLSearchParams(queryString(filters))
   params.set('size', String(filters.size))
   const response = await fetch('/api/v1/jobs?' + params, { signal, cache: 'no-store' })

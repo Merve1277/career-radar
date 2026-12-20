@@ -72,7 +72,7 @@ h1 em { display: block; color: var(--plum); font-family: "Fraunces Variable", Ge
 .skip-link { position: absolute; top: 8px; left: 8px; transform: translateY(-180%); background: var(--plum); color: var(--cream); padding: 12px; z-index: 10; }
 .skip-link:focus { transform: none; }
 [data-enter] { animation: enter 420ms ease-out both; }
-@keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes enter { from { transform: translateY(8px); } to { transform: translateY(0); } }
 @media (max-width: 1100px) {
   .shell { width: calc(100% - 64px); }
   h1 { font-size: clamp(55px, 7vw, 85px); }

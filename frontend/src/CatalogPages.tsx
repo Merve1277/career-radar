@@ -93,7 +93,7 @@ export function SourceEntry({ entry }: { entry: Entry }) {
   return <li>
     <div><h3>{entry.name}</h3><p>{statuses[entry.status]}</p></div>
     {linked && entry.officialUrl ? <a href={entry.officialUrl} target="_blank" rel="noopener noreferrer"
-      aria-label={entry.name + ' resmi sayfası (yeni sekmede açılır)'}>Resmi sayfa <Icon name="external" /></a>
+      aria-label={'Resmi sayfa · ' + entry.name + ' (yeni sekmede açılır)'}>Resmi sayfa <Icon name="external" /></a>
       : <span>Bağlantı yok</span>}
   </li>
 }
@@ -113,7 +113,7 @@ export function Directory() {
       {Array.isArray(state) && <>
         <div className="directory-tools">
           <label><span className="sr-only">Kurum adı</span><Icon name="search" />
-            <input type="search" placeholder="Kurum adı ara" value={query} onChange={e => setQuery(e.target.value)} /></label>
+            <input type="search" name="institution" placeholder="Kurum adı ara" value={query} onChange={e => setQuery(e.target.value)} /></label>
           <select aria-label="Kategori" value={category} onChange={e => setCategory(e.target.value)}>
             <option value="">Tüm kategoriler</option>
             {Object.entries(categories).map(([key, name]) => <option key={key} value={key}>{name}</option>)}

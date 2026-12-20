@@ -121,7 +121,7 @@ export default function Discovery() {
       <div className="search-panel">
         <form role="search" onSubmit={event => { event.preventDefault(); apply({ q: draft.trim() }) }}>
           <Icon name="search" />
-          <input type="search" aria-label="Pozisyon, şirket veya teknoloji" maxLength={100}
+          <input type="search" name="q" aria-label="İş, şirket, teknoloji" maxLength={100}
             placeholder="İş, şirket, teknoloji" value={draft} onChange={e => setDraft(e.target.value)} />
           <button type="submit">Ara</button>
         </form>
@@ -133,17 +133,17 @@ export default function Discovery() {
         </div>
       </div>
       {filtered && <div className="applied">
-        {filters.q && <button onClick={() => apply({ q: '' })} aria-label="Aramayı kaldır">{filters.q} ×</button>}
-        {active.map(([field, label, options]) => <button key={field} aria-label={label + ' filtresini kaldır'}
-          onClick={() => apply({ [field]: '' })}>{label} · {(options as Record<string, string>)[filters[field]] ?? filters[field]} ×</button>)}
+        {filters.q && <button onClick={() => apply({ q: '' })}>{filters.q}<span aria-hidden="true"> ×</span><span className="sr-only"> aramasını kaldır</span></button>}
+        {active.map(([field, label, options]) => <button key={field}
+          onClick={() => apply({ [field]: '' })}>{label} · {(options as Record<string, string>)[filters[field]] ?? filters[field]}
+          <span aria-hidden="true"> ×</span><span className="sr-only"> filtresini kaldır</span></button>)}
         {filters.skill.map((skill, i) => <button key={i} onClick={() => apply({ skill: filters.skill.filter((_, j) => i !== j) })}>
-          {skill} ×</button>)}
+          {skill}<span aria-hidden="true"> ×</span><span className="sr-only"> filtresini kaldır</span></button>)}
         <button className="clear" onClick={clear}>Tümünü temizle</button>
       </div>}
       <section className="results" ref={results} tabIndex={-1} aria-label="Arama sonuçları">
         <div className="results-head">
-          <h2 aria-live="polite">{typeof result === 'object' ? result.totalItems + ' ilan' :
-            result === 'loading' ? 'Aranıyor…' : 'Arama sonuçları'}</h2>
+          <h2 aria-live="polite">{typeof result === 'object' ? result.totalItems + ' ilan' : 'Arama sonuçları'}</h2>
           <Choice label="Sıralama" all={false} value={filters.sort} options={sorts} change={sort => apply({ sort })} />
         </div>
         {result === 'loading' ? <p className="feedback" role="status">İlanlar yükleniyor…</p>
