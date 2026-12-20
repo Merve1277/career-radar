@@ -2,6 +2,8 @@
 
 Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak GET /actuator/health/readiness ve GET /actuator/health/liveness yollarında sunulur. Readiness veritabanına bağlıdır; yanıt yalnızca status alanını içerir. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [veri modeli](DATA_MODEL.md) ile aynıdır. Türkçe etiketleri arayüz üretir. Tüm kişisel uçlarda hesap oturumdan alınır.
 
+M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Aşağıdaki ilan, kaynak rehberi ve kişisel API uçları taslaktır ve henüz yayımlanmamıştır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
+
 ## Oturum ve kaynaklar
 
 | Yöntem ve yol | Erişim | Başarı |
@@ -29,7 +31,7 @@ Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak
 
 OIDC dönüşünü Spring Security yönetir. Giriş sonrası yalnızca uygulama içi göreli yola dön. Yazmalarda X-CSRF-TOKEN başlığı gerekir. Girişten sonra oturum bilgisini yenile. Kişiselleştirilmiş yanıtları paylaşılan önbelleğe koyma. Tarama başlatan herkese açık uç yoktur.
 
-Canlı sorgu GET /live-jobs?source=JOOBLE&q=java&location=Ankara&page=0 biçiminde tasarlanır; backend sağlayıcının belgelenmiş POST sözleşmesini kullanır. İzinli sonuçlar items, page, size, hasNext içerir; her öğe provider, externalId, title, company, location ve applyUrl taşır. Eksik alan null olur; güncelleme tarihi yayın tarihi olarak verilmez. Kota dolunca 429, kaynak kapalı veya erişilemezse 503. Kaynak referansı geçici ve izinli alanlarla sınırlıdır. İlan için zorunlu üyelik yoktur.
+Canlı sorgu GET /live-jobs?source=JOOBLE&q=java&location=Ankara&page=0 biçiminde tasarlanır; backend sağlayıcının belgelenmiş POST sözleşmesini kullanır. İzinli sonuçlar items, page, size, hasNext içerir; her öğe provider, externalId, title, company, location ve applyUrl taşır. Eksik alan null olur; güncelleme tarihi yayın tarihi olarak verilmez. Gelecekte web katmanı sabit JoobleError kodlarını HTTP problem yanıtına dönüştürecektir. Kota dolunca 429 ve güvenli Retry-After, kaynak kapalı veya erişilemezse 503 planlanır. Kaynak referansı geçici ve izinli alanlarla sınırlıdır. İlan için zorunlu üyelik yoktur.
 
 Manuel takip POST/PUT gövdesinde title, company (isteğe bağlı), applyUrl ve status yer alır. Geçerli HTTPS URL sunucuda doğrulanır; sunucu hedefe istek göndermez. Aynı üye ve URL için yeni POST 409 döndürür. Yanıt id, title, company, applyUrl, status, updatedAt içerir. Diğer hesapların kayıtlarına erişim 404 ile reddedilir.
 

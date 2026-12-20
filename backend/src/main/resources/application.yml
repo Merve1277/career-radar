@@ -28,3 +28,22 @@ management:
       group:
         readiness:
           include: readinessState,db
+
+logging:
+  structured:
+    format:
+      console: logstash
+
+careerradar:
+  ingestion:
+    lease-duration: PT60S
+    max-retries: 2
+    base-backoff: PT0.25S
+    max-backoff: PT10S
+    daily-attempt-budget: 1000
+    scheduler:
+      enabled: false
+      poll-ms: 60000
+      initial-delay-ms: 60000
+  jooble:
+    enabled: false

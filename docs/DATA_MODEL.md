@@ -1,6 +1,6 @@
 # PostgreSQL veri modeli
 
-Bu bir mantıksal şema taslağıdır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
+M1 V1 temeli, M2.1 V2/V3 katalog şeması ve M2.2 V4 Jooble istek durumu ve M2.3 V5 lease/çalışma geçmişi uygulanmıştır. Hesap, takip ve bildirim tabloları halen mantıksal taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
 
 ## Hesap ve takip
 
@@ -20,16 +20,17 @@ Takip durumları SAVED, APPLIED, INTERVIEW, OFFER, REJECTED, WITHDRAWN. Kullanı
 
 | Tablo | Alanlar ve kısıtlar |
 |---|---|
-| sources | code benzersiz, kind, is_demo, enabled, permission_ref, review_at, interval_minutes, next_run_at, lease_token, lease_until, last_success_at |
-| ingestion_runs | source_id, started_at, finished_at, status, fetched_count, rejected_count, error_code. Durum RUNNING, SUCCESS, PARTIAL veya FAILED |
+| sources | code benzersiz, name, kind, official_url, status, is_demo, enabled, permission_ref, researched_at, review_at, interval_minutes, next_run_at (eski plan alanı), scheduled_enabled, last_success_at |
+| ingestion_runs | source_id, started_at, finished_at, status, fetched_count, accepted_count, rejected_count, attempt_count, retry_count, duration_ms, error_code. Durum RUNNING, SUCCESS, PARTIAL veya FAILED |
+| ingestion_source_state | source_id PK/FK, lease_token (runId), lease_until, next_run_at, blocked_until, access_denied, utc_date, attempt_count |
 | jobs | is_demo, dedup_key isteğe bağlı, first_published_at, closed_at isteğe bağlı. Dolu anahtarlar için (is_demo, dedup_key) benzersiz |
-| listings | source_id, external_id birlikte benzersiz. job_id, last_seen_run_id, last_seen_at, missing_count, active, title, company, city_code, level, work_mode, skills text[], apply_url, posted_at, expires_at |
+| listings | source_id, external_id birlikte benzersiz. job_id, is_demo, last_seen_run_id, last_seen_at, missing_count, active, title, company, normalized_title, normalized_company, city_code, level, work_mode, skills text[], apply_url, posted_at, expires_at |
 
-Bir kaynak çok sayıda tarama ve ilan kaydı üretir. Bir jobs satırı birden çok listings satırını birleştirir. title ve company zorunlu. Bilinmeyen konum, seviye, çalışma biçimi ve tarihler null olur. Canlı kayıtta geçerli apply_url zorunlu. Demo için null. Kaynak ile ilan ortamı ve taramanın kaynak sahipliği yazma işleminde doğrulanır.
+Bir kaynak çok sayıda tarama ve ilan kaydı üretir. Bir jobs satırı birden çok listings satırını birleştirir. title ve company zorunlu. Bilinmeyen konum, seviye, çalışma biçimi ve tarihler null olur. Canlı kayıtta geçerli apply_url zorunlu. Demo için null. Kaynak ile ilan ortamı ve taramanın kaynak sahipliği birleşik yabancı anahtarlarla veritabanında doğrulanır. sources durum CHECK kısıtı ve izin_ref kuralıyla yetkisiz kaynak açılmasını engeller. V3, 33 kapalı gerçek araştırma kaynağı ve iki dahili VERIFIED/SYNTHETIC kaynak sağlar. researched_at araştırma tarihi, review_at ilerideki izin inceleme tarihidir. RUNNING için kaynak başına kısmi benzersiz indeks vardır. V5 lease alanlarını ingestion_source_state tablosuna ekler; kaynak başına tek satır ve runId/sourceId birleşik FK ile sahiplik ilişkilendirilir. next_run_at için bu tablo otoritatiftir. scheduled_enabled yalnız doğrulanmış dahili sentetik kaynaklara izin verir. Lease ve token birlikte dolu veya null olur. Run duration_ms tamamlanmış çalışmalarda zorunludur. Processed = accepted_count + rejected_count. Önceki RUNNING kayıtları V5 geçişinde INTERRUPTED olarak sonlandırılır. Job first_published_at katalogda ilk görünme anıdır; sağlayıcının posted_at alanı ayrı saklanır.
 
 Gösterim ve filtreleme aynı aktif kaynak satırına dayanır. İlanı ve kaynak satırlarını aynı işlemde güncelle. Son aktif kayıt kaybolduğunda closed_at yaz. Saklama izni biten içeriği ve ilgili anahtarı temizle. Takip varsa yalnızca ilan kimliği ve kapalı durumu kalabilir. Takip veya bildirim varken jobs silinmez. Kaynakları kapatarak devreden çıkar.
 
-Manuel takip satırlarında jobs yabancı anahtarı yoktur; sahiplik account_id ile doğrulanır. Takip durumları ortak enum kullanır. Jooble için yalnız günlük kota sayacı saklanır (source_id, utc_date benzersiz, request_count >= 0); atomik artış bütçeyi aşamaz. İzinli cache ve takip referansı saklama kuralları sağlayıcı koşullarıyla kesinleşir. Manuel kayıt bağlantısı kullanıcı girdisidir ve sunucu bu URL'yi çağırmaz.
+Manuel takip satırlarında jobs yabancı anahtarı yoktur; sahiplik account_id ile doğrulanır. Takip durumları ortak enum kullanır. Jooble için V4 jooble_request_state tablosu kaynak başına tek satır tutar. source_id birincil/yabancı anahtar, utc_date aktif UTC günü, request_count 0–80, blocked_until ve access_denied alanlarıdır. Atomik upsert günlük bütçeyi aşamaz. UTC günü ilerlediğinde sayaç sıfırlanır, engel süresi ve erişim reddi korunur. Jooble sonuçları ve API anahtarı bu tabloda veya katalogda saklanmaz. İzinli cache ve takip referansı saklama kuralları sağlayıcı koşullarıyla kesinleşir. Manuel kayıt bağlantısı kullanıcı girdisidir ve sunucu bu URL'yi çağırmaz.
 
 ## Değerler ve sorgular
 

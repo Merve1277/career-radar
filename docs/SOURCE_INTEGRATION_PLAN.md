@@ -22,9 +22,19 @@ Remotive için en fazla 2 planlı tam liste çağrısı/gün başlangıç öneri
 
 Önbellek süresi iki API için de doğrulanmadı. Jooble canlı arama yanıtı dışında kalıcı katalog oluşturma; yalnızca izinli takip referanslarını sakla. Remotive için kısa süreli snapshot süresi, saklama/çıkarma koşulları ve yeniden yayın izni kesinleşene kadar entegrasyon kapalı kalır. İzinli TTL dolduğunda içeriği göstermeyi bırak ve izin süresine uygun sil. Tam API yanıtlarını test fixture, log, dışa aktarım veya başka ilan platformuna dönüştürme.
 
+## M2.2 Jooble adapter sözleşmesi ve test kapsamı
+
+20 Aralık 2026 kontrolü: [resmi REST dokümanı](https://help.jooble.org/en/support/solutions/articles/60001448238-rest-api-documentation) ve [Türkiye portalı](https://tr.jooble.org/api/about) bölgesel POST sözleşmesini ve ücretsiz günlük 100 istek kotasını destekler. Uygulamanın request DTO'su keywords, location, page (1 tabanlı) ve ResultOnPage (1–50) alanlarını gönderir. Diğer opsiyonel sağlayıcı filtreleri bu aşamada kullanılmaz.
+
+JoobleHttpClient, yalnız izin kapısından sonra ve güvenli çalışma ortamında çağrılır. JoobleSearchAdapter, JobSearchResult üretir. API anahtarı URL path'inde taşındığı için Spring istemcisi yalnız sabit redacted yolunu görür; gerçek URI sadece son transport katmanında oluşturulur. Hata mesajına cevap gövdesi, gerçek URI veya exception cause eklenmez. Kimlik bilgisi testten veya yapılandırma dosyasından okunmaz. Testler loopback HTTP sunucusu ve rastgele sentetik anahtarlarla çalışır.
+
+Dönüşümde id pozitif long olarak okunur, title ve company ortak JobNormalizer ile temizlenir. location metni korunur; yalnız kesin tanınan Ankara, İstanbul ve İzmir isimleri il koduna dönüşür. Diğer konumlar için il kodu null. Source atfı ve değiştirilmemiş Jooble linki geçici sonuçta tutulur. M2.2, resmi örnekteki https://tr.jooble.org/jdp/{id} biçimini kabul eder; gerçek yanıt pilotunda diğer geçerli link biçimleri değerlendirilmelidir. updated yayın tarihi değildir; postedAt, expiresAt, level, workMode ve skills bilinmeyen alanlardır. Ücret, snippet ve tür alanları DTO tarafından okunabilir fakat ilk sonuç modelinde yayımlanmaz. İzinli alan listesi canlı aktivasyonda kesinleşecektir. Eksik zorunlu alan, hatalı tip, tekrarlı id, geçersiz link, aşırı büyük veya bozuk JSON bütün arama sonucunu INVALID_RESPONSE olarak reddeder. Geçerli boş arama başarılıdır.
+
+80 istek/gün bütçesi V4 ile PostgreSQL'de saklanır ve atomik rezerve edilir. 401/403 kaynak için erişim engeli kaydeder. 429 en az UTC gün sonuna kadar yeni denemeyi engeller, daha uzun geçerli Retry-After dikkate alınır (saniye veya HTTP tarih). Ağ/timeout/5xx hata kodları kontrollüdür; otomatik retry yoktur. Süreli lease, zamanlayıcı ve snapshot retry politikası M2.3 ile yalnız izinli sentetik kaynaklar için uygulanır. Jooble araması zamanlanmaz ve otomatik retry almaz.
+
 ## Kimlik bilgileri
 
-Gerçek API anahtarı yalnız sunucu çalışma ortamındaki environment variable (ör. JOOBLE_API_KEY) üzerinden sağlanır. Git, örnek yapılandırma, frontend ortamı, Docker imajı, rapor, CI çıktısı ve ekran görüntüsünde anahtar bulunmaz. API anahtarı URL path'inde geçtiğinden HTTP wire logging, erişim günlükleri, exception, metrik etiketi ve tracing içinde tüm gizli path maskelenmeli. Kaynak ayarı kapalıysa anahtar aranmaz. Testte yalnız kurgusal değer kullanılır. Remotive açık API için anahtar yoktur.
+Gerçek API anahtarı yalnız sunucu çalışma ortamındaki environment variable (ör. JOOBLE_API_KEY) üzerinden sağlanır. Git, örnek yapılandırma, frontend ortamı, Docker imajı, rapor, CI çıktısı ve ekran görüntüsünde anahtar bulunmaz. API anahtarı URL path'inde geçtiğinden HTTP wire logging, erişim günlükleri, exception, metrik etiketi ve tracing içinde tüm gizli path maskelenmeli. Kaynak ayarı kapalıysa anahtar aranmaz. Mevcut Compose backend ortamına gerçek anahtarı aktarmaz. Yalnız ayrı onay ve izin teyidinden sonra yeni Türkiye anahtarı backend environment variable olarak enjekte edilebilir. Testte yalnız kurgusal değer kullanılır. Remotive açık API için anahtar yoktur.
 
 ## İzin ve pilot kontrolü
 
@@ -52,13 +62,21 @@ Eksik alan null/boş beceri dizisi. Güncelleme tarihi ilk yayın yerine kullan�
 
 ## Demo ve manuel kaynak rehberi
 
-M2 için iki yerel fixture planı korunur. Synthetic JSON board ve Synthetic Feed board tamamen kurgusal şirketler ve açıklamalar içerir. Her biri 10 kayıt; üç ortak kalıcı sentetik URL ile 17 benzersiz ilan. Örnek çeşitleri Java stajı, frontend yeni mezun, junior test otomasyonu, yanlış/eksik alan, kapanmış ilan, tekrar ve bölge belirsizliği. URL'ler yalnızca test verisinde .invalid alan adıyla tekilleştirme için kullanılır; kullanıcıya gerçek başvuru URL'si gösterilmez. Demo ve canlı ortam ayrımı korunur.
+M2.1’de iki yerel fixture uygulanmıştır. SyntheticJobSourceAdapter iki kayıt kümesini bellek içinden okur; ağ erişimi veya ayrı JSON/RSS parser yoktur. Synthetic JSON board ve Synthetic Feed board tamamen kurgusal şirketler ve açıklamalar içerir. Her biri 10 kayıt; üç ortak kalıcı sentetik URL ile 17 benzersiz ilan. Örnek çeşitleri Java stajı, frontend yeni mezun, junior test otomasyonu, yanlış/eksik alan, kapanmış ilan, tekrar ve bölge belirsizliği. URL'ler yalnızca test verisinde .invalid alan adıyla tekilleştirme için kullanılır; kullanıcıya gerçek başvuru URL'si gösterilmez. Demo ve canlı ortam ayrımı korunur.
 
 M3'te ayrı başlık altında resmi kaynak rehberi MVP kapsamına alınır. JOB_SOURCES.md içinde doğrulanmış resmi sayfalar kategori bazında, yalnızca kurum adı ve bağlantısıyla listelenir. Kullanıcı bağlantıyı kendi tarayıcısında açar. Rehber ilan aramasının sonucuna, eşleşmeye veya bildirimlere dahil edilmez. Unverified sayfalar kurum rehberi olarak etiketlenir ve ilan panosu gibi sunulmaz. Demo bandı ve ilan etiketi korunur. Rehber ve canlı sorgu değişiklikleri ilgili ürün, mimari, veri modeli ve API taslaklarında tanımlanmıştır.
 
 ## Manuel takip
 
 M4 kapsamında izinli canlı ilandan veya resmi kaynak rehberinden gelen aday kendi bağlantısını, kısa kişisel başlığını, şirket adını ve takip durumunu elle ekleyebilir. Kullanıcı tarafından girilen bağlantı otomatik çekilmez, başvuru gönderilmez. Kişisel kayıtlar genel kataloğa, eşleşmeye ve bildirime dahil olmaz. API sağlayıcısından alınan takip referansı sadece izinli minimum alanlardan oluşur; izin yoksa kişisel kullanıcı girdisi seçeneği kullanılır. Katalog takibinden bağımsız manual_tracked_jobs tablosu ve /me/manual-tracked-jobs sözleşmesi kullanılır. Kullanıcı kendi durumunu düzenleyebilir ve kaydı silebilir.
+
+## M2.1 kaynak kayıt defteri
+
+V3 migration, JOB_SOURCES.md içindeki 33 kaynağı resmi ad, kategori, URL, araştırma tarihi ve izin durumu ile kayıt altına alır. 23 MANUAL_ONLY, 8 PERMISSION_REQUIRED, 2 UNVERIFIED kaynağın tümü disabled kalır. İki VERIFIED dahili demo kaynağı gerçek kullanım izni olan kaynak sayısına dahil edilmez. Registry yalnız iç servis üzerinden okunur. İzin ve canlı erişim politikası sonraki aşamalarda uygulanacaktır.
+
+## M2.3 zamanlama
+
+[İşletim kılavuzu](INGESTION_OPERATIONS.md) global opt-in, izinli kaynak kontrolleri, lease/fencing, kurtarma, Retry-After, bütçe ve JSON günlüklerini tanımlar. Yalnız iki izinli sentetik kaynak scheduled_enabled durumundadır. Gerçek kaynaklar kapalı ve JobSearchAdapter zamanlama dışında kalır. Jooble için mevcut günlük kota ve erişim engeli bağımsız korunur.
 
 ## Kabul ölçütleri
 
