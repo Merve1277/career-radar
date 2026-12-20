@@ -9,6 +9,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
+      '/api': { target: process.env.BACKEND_URL ?? 'http://localhost:8080' },
       '/actuator/health': {
         target: process.env.BACKEND_URL ?? 'http://localhost:8080',
       },

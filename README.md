@@ -2,7 +2,7 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M1 geliştirme ortamı, M2.1 sentetik katalog ve M2.2 Jooble Türkiye arama adaptörü ve M2.3 sentetik kaynak zamanlayıcısı. Jooble entegrasyonu varsayılan olarak kapalıdır. İlan arayüzleri ve yetkili canlı kullanım sonraki aşamalardadır.
+**Durum** — M1 geliştirme ortamı, M2.1 sentetik katalog, M2.2 Jooble Türkiye arama adaptörü, M2.3 sentetik kaynak zamanlayıcısı ve M3.1 genel bakış panosu. Jooble entegrasyonu varsayılan olarak kapalıdır. İlan arama, detay ve yetkili canlı kullanım sonraki aşamalardadır.
 
 ## Belgeler
 
@@ -93,9 +93,15 @@ CAREERRADAR_INGESTION_SCHEDULER_ENABLED=true docker compose up -d --build --wait
 
 Varsayılan poll ve ilk gecikme 60 saniye, kaynak aralığı 360 dakika, lease süresi 60 saniyedir. V5, atomik request/attempt bütçesini, çalışma süresini, deneme sayaçlarını ve lease kontrolünü saklar. Tüm otomatik retry denemeleri bütçeye dahil olur. Jooble arama adaptörü zamanlayıcıya bağlı değildir; gerçek kaynaklar kapalı kalır. Ayarlar, güvenli kurtarma ve gözlem sorguları [işletim kılavuzunda](docs/INGESTION_OPERATIONS.md) yer alır.
 
+## M3.1 genel bakış panosu
+
+Açılış sayfasındaki “Panoya git” bağlantısını veya [panoyu](http://localhost:8080/dashboard) açın. Vite geliştirme sunucusunda yol [localhost:5173/dashboard](http://localhost:5173/dashboard) olur. Vite /api ve readiness isteklerini aynı backend’e iletir.
+
+Pano salt okunurdur. Boş katalogda örnek kayıtları görmek için yukarıdaki M2.1 tek seferlik yükleme komutunu kullanın. Yenile düğmesi yalnız mevcut kataloğu okur. Kaynaklarda “İzinli” ifadesi katalogda gösterim iznini belirtir. Zamanlayıcı ve canlı Jooble erişimi kapalı kalır. Tarihler Türkiye saatidir.
+
 ## Test ve derleme
 
-PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota ve M2.3 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration ve scheduled_workflow adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
+PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3 ve M3.1 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow ve dashboard_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
 
 ## Sürüm tercihleri
 

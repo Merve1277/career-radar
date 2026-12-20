@@ -4,6 +4,14 @@ Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak
 
 M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Aşağıdaki ilan, kaynak rehberi ve kişisel API uçları taslaktır ve henüz yayımlanmamıştır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
 
+## M3.1 genel bakış (uygulandı)
+
+Herkese açık `GET /api/v1/dashboard` parametre almaz. 200 yanıtı `Cache-Control: no-store` ile aynı PostgreSQL anlık görüntüsünden üretilir. Veri toplama başlatmaz. Depolama erişimi kesilirse 503 ve `DASHBOARD_UNAVAILABLE` kodlu problem yanıtı döner.
+
+- `openJobs`, `internships` ve `cities` açık benzersiz demo ilanlarını, bunlardan seviyesi INTERN olanları ve bilinen farklı şehir kodlarını sayar. Yalnız izinli DEMO_JSON ve DEMO_FEED kaynaklarından etkin, süresi geçmemiş kayıtlar kullanılır. İlan başına en son görülen kayıt seçilir, eşitlikte büyük kayıt UUID’si önceliklidir.
+- `recentJobs` ilk yayın zamanı, ardından id azalan sırada en fazla beş kayıt içerir. Alanlar id, title, company, cityCode, level, workMode, firstPublishedAt, lastSeenAt, sourceCode, isDemo. Şehir, seviye ve çalışma biçimi null olabilir. Boş katalogda sayaçlar sıfır ve dizi boştur.
+- `sources` iki demo kaynağının ve JOOBLE_TR kaydının code, name, isDemo, available, status ve lastSuccessAt alanlarını içerir. available panoda gösterim iznidir. Ağ sağlığı veya zamanlayıcı durumu ölçülmez. Jooble için false döner. Başarılı aktarım yoksa lastSuccessAt null olur. Başvuru adresi ve izin belgesi iletilmez.
+
 ## Oturum ve kaynaklar
 
 | Yöntem ve yol | Erişim | Başarı |

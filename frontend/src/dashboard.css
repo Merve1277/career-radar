@@ -1,0 +1,122 @@
+.page a.edition { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+.page a.edition:hover, .rail .wordmark:hover { color: #5943aa; }
+.dashboard {
+  --muted: #625d72;
+  --ink: #5943aa;
+  --rule: #e3dfd9;
+  --soft: #eee9fc;
+  background: #fcfaf6;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  font-size: 16px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.dashboard ::selection { background: #ded3ff; }
+.rail {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: 36px 20px 24px;
+  background: #f6f3ec;
+  border-right: 1px solid var(--rule);
+}
+.rail .wordmark { font-size: 26px; padding-inline: 8px; min-height: 44px; }
+.rail nav { display: flex; flex-direction: column; gap: 6px; margin-top: 44px; flex: 1; }
+.rail nav a, .dashboard button {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 16px;
+  min-height: 44px;
+  border-radius: 9px;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+.rail nav a:hover { background: #ebe7e0; }
+.rail nav a[aria-current] { color: var(--ink); background: #e7dffb; }
+.rail .return-home { margin-top: auto; color: var(--muted); }
+.dashboard button { border: 1px solid #817b90; font-size: 14px; cursor: pointer; gap: 8px; }
+.dashboard button:hover { background: var(--soft); }
+.dashboard button:disabled { color: var(--muted); cursor: wait; }
+.dashboard .menu-toggle { display: none; }
+.dashboard main { width: min(100%, 1224px); margin-inline: auto; padding: 40px clamp(32px, 4vw, 56px) 64px; }
+.dashboard-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dashboard h1 { font-size: 36px; line-height: 1.15; letter-spacing: -.04em; font-weight: 730; }
+.demo-note { margin: 12px 0 28px; color: var(--muted); font-size: 15px; }
+.demo-note strong { color: var(--ink); margin-right: 6px; }
+.metrics { position: relative; overflow: hidden; background: var(--soft); border-radius: 12px; }
+.metrics dl { display: grid; grid-template-columns: repeat(3, 1fr); width: 78%; padding-block: 28px; }
+.metrics dl div { display: flex; flex-direction: column-reverse; padding-inline: clamp(24px, 3vw, 44px); }
+.metrics dl div + div { border-left: 1px solid #cfc4e9; }
+.metrics dt { color: #51486c; font-size: 15px; font-weight: 550; }
+.metrics dd { font-size: 44px; letter-spacing: -.04em; line-height: 1.1; font-weight: 710; margin-bottom: 4px; }
+.scope-art {
+  position: absolute;
+  width: 30%;
+  aspect-ratio: 1;
+  right: -6%;
+  top: 65%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 22px, #b9a8ea 22px 23px),
+    conic-gradient(from 280deg, #cbbcfa 0 48deg, transparent 48deg);
+}
+.scope-art i { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--coral); left: 26%; top: 37%; }
+.scope-art i + i { background: var(--ink); left: 49%; top: 49%; width: 8px; height: 8px; }
+.dashboard-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, 29%); gap: clamp(32px, 4vw, 56px); margin-top: 40px; }
+.dashboard section { scroll-margin-top: 20px; }
+.dashboard h2 { font-size: 23px; font-weight: 700; letter-spacing: -.03em; padding-bottom: 12px; border-bottom: 1px solid #b9b3bf; }
+.dashboard h3 { font-size: 18px; font-weight: 670; letter-spacing: -.015em; }
+.dashboard li { padding: 18px 0; border-bottom: 1px solid var(--rule); }
+.dashboard li p, .notice { color: var(--muted); font-size: 14px; margin-top: 3px; }
+.dashboard .notice { padding-block: 24px; font-size: 16px; }
+.job-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.attribution { text-align: right; font-size: 13px; color: var(--ink); }
+.attribution time { display: block; }
+.source-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.source-row h3 { font-size: 16px; }
+.source-row p { grid-column: 1 / -1; }
+.source-row span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.source-row span::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; }
+.source-row [data-available=true] { color: #355c25; }
+@media (max-width: 1160px) {
+  .dashboard { grid-template-columns: 222px minmax(0, 1fr); }
+  .rail { padding-inline: 12px; }
+  .dashboard-columns { grid-template-columns: minmax(0, 1fr); }
+  #sources ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+}
+@media (max-width: 900px) {
+  .dashboard { display: block; }
+  .rail { height: auto; position: static; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px 32px; border: 0; border-bottom: 1px solid var(--rule); }
+  .rail .wordmark { padding: 0; font-size: 23px; }
+  .dashboard .menu-toggle { display: flex; }
+  .rail nav { display: none; margin-top: 16px; flex-basis: 100%; }
+  .rail nav[data-open=true] { display: flex; }
+  .dashboard main { padding-top: 28px; }
+}
+@media (max-width: 720px) {
+  .rail { padding: 12px 16px; }
+  .dashboard main { padding: 24px 16px 40px; }
+  .dashboard h1 { font-size: 28px; }
+  .dashboard button { padding-inline: 12px; }
+  .demo-note { margin: 8px 0 20px; font-size: 14px; }
+  .demo-note strong { display: block; }
+  .metrics dl { width: 100%; padding-block: 20px; }
+  .metrics dl div { padding-inline: 8px; text-align: center; }
+  .metrics dt { font-size: 13px; }
+  .metrics dd { font-size: 32px; }
+  .scope-art { display: none; }
+  .dashboard-columns { margin-top: 28px; }
+  #sources ul, .job-row { display: block; }
+  .attribution { display: flex; gap: 4px 12px; align-items: baseline; flex-wrap: wrap; text-align: left; margin-top: 4px; }
+  .attribution time { display: inline; }
+  .dashboard .attribution p { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard button, .rail nav a { transition: none; }
+}
