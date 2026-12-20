@@ -31,23 +31,52 @@ class IngestionRunRepository {
                 startedAt.atOffset(ZoneOffset.UTC)).stream().findFirst();
     }
 
+    void recordAttempt(UUID id, boolean retry) {
+        int changed = jdbc.update("""
+                UPDATE ingestion_runs SET attempt_count = attempt_count + 1,
+                    retry_count = retry_count + ? WHERE id = ? AND status = 'RUNNING'
+                """, retry ? 1 : 0, id);
+        requireActive(changed);
+    }
+
+    void recordFetched(UUID id, int fetched) {
+        requireActive(jdbc.update("UPDATE ingestion_runs SET fetched_count = ? WHERE id = ? AND status = 'RUNNING'",
+                fetched, id));
+    }
+
     IngestionRun finish(UUID id, Instant finishedAt, IngestionStatus status,
                         int fetched, int accepted, int rejected, IngestionError error) {
+        OffsetDateTime now = finishedAt.atOffset(ZoneOffset.UTC);
         int changed = jdbc.update("""
-                UPDATE ingestion_runs SET finished_at = ?, status = ?, fetched_count = ?,
-                    accepted_count = ?, rejected_count = ?, error_code = ?
+                UPDATE ingestion_runs SET finished_at = GREATEST(started_at, ?),
+                    duration_ms = GREATEST(0, (EXTRACT(EPOCH FROM (? - started_at)) * 1000)::BIGINT),
+                    status = ?, fetched_count = GREATEST(fetched_count, ?), accepted_count = ?, rejected_count = ?, error_code = ?
                 WHERE id = ? AND status = 'RUNNING'
-                """, finishedAt.atOffset(ZoneOffset.UTC), status.name(), fetched, accepted, rejected,
-                error == null ? null : error.name(), id);
-        if (changed != 1) {
-            throw new IllegalStateException("RUN_NOT_ACTIVE");
-        }
+                """, now, now, status.name(), fetched, accepted, rejected, error == null ? null : error.name(), id);
+        requireActive(changed);
         return jdbc.queryForObject("SELECT * FROM ingestion_runs WHERE id = ?", this::map, id);
+    }
+
+    List<IngestionRun> recoverRunning(UUID sourceId, Instant recoveredAt, IngestionError error) {
+        OffsetDateTime now = recoveredAt.atOffset(ZoneOffset.UTC);
+        return jdbc.query("""
+                UPDATE ingestion_runs SET finished_at = GREATEST(started_at, ?),
+                    duration_ms = GREATEST(0, (EXTRACT(EPOCH FROM (? - started_at)) * 1000)::BIGINT),
+                    status = 'FAILED', error_code = ?
+                WHERE source_id = ? AND status = 'RUNNING'
+                RETURNING *
+                """, this::map, now, now, error.name(), sourceId);
     }
 
     List<IngestionRun> findBySource(UUID sourceId) {
         return jdbc.query("SELECT * FROM ingestion_runs WHERE source_id = ? ORDER BY started_at DESC, id DESC",
                 this::map, sourceId);
+    }
+
+    private void requireActive(int changed) {
+        if (changed != 1) {
+            throw new IngestionException(IngestionError.LEASE_LOST);
+        }
     }
 
     private IngestionRun map(ResultSet row, int index) throws SQLException {
@@ -58,6 +87,7 @@ class IngestionRunRepository {
                 finished == null ? null : finished.toInstant(),
                 IngestionStatus.valueOf(row.getString("status")), row.getInt("fetched_count"),
                 row.getInt("accepted_count"), row.getInt("rejected_count"),
-                error == null ? null : IngestionError.valueOf(error));
+                error == null ? null : IngestionError.valueOf(error),
+                row.getInt("attempt_count"), row.getInt("retry_count"), row.getObject("duration_ms", Long.class));
     }
 }

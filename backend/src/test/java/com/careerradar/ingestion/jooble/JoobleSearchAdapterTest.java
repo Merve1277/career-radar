@@ -381,7 +381,7 @@ class JoobleSearchAdapterTest {
     private JobSource source(boolean enabled, SourceStatus status, LocalDate reviewAt) {
         return new JobSource(sourceId, "JOOBLE_TR", "Jooble Türkiye", SourceKind.JOB_API,
                 "https://tr.jooble.org/", status, false, enabled,
-                enabled ? "synthetic-test-permission" : null, LocalDate.of(2026, 12, 19), reviewAt, null);
+                enabled ? "synthetic-test-permission" : null, LocalDate.of(2026, 12, 19), reviewAt, null, false, 360);
     }
 
     private JoobleSearchAdapter createAdapter(URI endpoint, Duration timeout, Supplier<String> credential) {

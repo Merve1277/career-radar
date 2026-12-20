@@ -20,6 +20,11 @@ public final class SyntheticJobSourceAdapter implements JobSourceAdapter {
     }
 
     @Override
+    public boolean supportsScheduledIngestion() {
+        return true;
+    }
+
+    @Override
     public JobPage fetch(String cursor, int limit) {
         if (limit <= 0 || limit > 100) {
             throw new IngestionException(IngestionError.INVALID_PAGE);

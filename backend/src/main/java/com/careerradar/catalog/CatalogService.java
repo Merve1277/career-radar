@@ -33,9 +33,15 @@ public class CatalogService {
     @Transactional
     public CatalogWriteResult applySnapshot(UUID sourceId, UUID runId, List<IncomingJob> records,
                                            boolean complete, Instant instant) {
+        return applySnapshot(sourceId, runId, records, complete, instant, false);
+    }
+
+    @Transactional
+    public CatalogWriteResult applySnapshot(UUID sourceId, UUID runId, List<IncomingJob> records,
+                                           boolean complete, Instant instant, boolean scheduled) {
         jdbc.execute("SELECT pg_advisory_xact_lock(730021)");
         JobSource source = sources.lockById(sourceId).orElseThrow();
-        if (!source.syntheticIngestionAllowed()) {
+        if (!source.syntheticIngestionAllowed() || (scheduled && !source.scheduledIngestionAllowed())) {
             throw new IllegalStateException("SOURCE_NOT_ALLOWED");
         }
         var now = instant.atOffset(ZoneOffset.UTC);

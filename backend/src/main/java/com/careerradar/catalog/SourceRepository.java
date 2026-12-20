@@ -43,6 +43,7 @@ class SourceRepository {
                 row.getBoolean("is_demo"), row.getBoolean("enabled"), row.getString("permission_ref"),
                 row.getObject("researched_at", java.time.LocalDate.class),
                 row.getObject("review_at", java.time.LocalDate.class),
-                lastSuccess == null ? null : lastSuccess.toInstant());
+                lastSuccess == null ? null : lastSuccess.toInstant(),
+                row.getBoolean("scheduled_enabled"), row.getInt("interval_minutes"));
     }
 }

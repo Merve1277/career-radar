@@ -4,5 +4,9 @@ package com.careerradar.ingestion;
 public interface JobSourceAdapter {
     String sourceCode();
 
+    default boolean supportsScheduledIngestion() {
+        return false;
+    }
+
     JobPage fetch(String cursor, int limit);
 }

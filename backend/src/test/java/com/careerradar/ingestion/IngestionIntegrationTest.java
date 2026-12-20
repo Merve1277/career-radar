@@ -30,7 +30,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest(properties = {
         "spring.flyway.default-schema=m2_integration",
         "spring.flyway.schemas=m2_integration",
-        "spring.datasource.hikari.connection-init-sql=SET search_path TO m2_integration"
+        "spring.datasource.hikari.connection-init-sql=SET search_path TO m2_integration",
+        "careerradar.ingestion.base-backoff=PT0.001S",
+        "careerradar.ingestion.max-backoff=PT0.002S"
 })
 class IngestionIntegrationTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-20T10:00:00Z"), ZoneOffset.UTC);
@@ -39,12 +41,17 @@ class IngestionIntegrationTest {
     @Autowired private IngestionService ingestion;
     @Autowired private IngestionRunRepository runs;
     @Autowired private PlatformTransactionManager transactions;
+    @Autowired private IngestionLeaseService leases;
+    @Autowired private IngestionSettings settings;
+    @Autowired private RetryPolicy retryPolicy;
+    @Autowired private RetrySleeper sleeper;
     @Autowired private JdbcTemplate jdbc;
 
     @BeforeEach
     void clearSyntheticRows() {
         jdbc.update("DELETE FROM listings WHERE is_demo");
         jdbc.update("DELETE FROM jobs WHERE is_demo");
+        jdbc.update("DELETE FROM ingestion_source_state WHERE source_id IN (SELECT id FROM sources WHERE is_demo)");
         jdbc.update("DELETE FROM ingestion_runs WHERE source_id IN (SELECT id FROM sources WHERE is_demo)");
         jdbc.update("UPDATE sources SET last_success_at = NULL WHERE is_demo");
     }
@@ -308,7 +315,8 @@ class IngestionIntegrationTest {
     }
 
     private IngestionService service(JobSourceAdapter adapter) {
-        return new IngestionService(sources, catalog, runs, List.of(adapter), transactions, CLOCK);
+        return new IngestionService(sources, catalog, runs, leases, List.of(adapter), transactions, CLOCK,
+                settings, retryPolicy, sleeper);
     }
 
     private JobSourceAdapter adapter(String code, BiFunction<String, Integer, JobPage> fetch) {

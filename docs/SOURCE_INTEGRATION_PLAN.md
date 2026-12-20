@@ -30,7 +30,7 @@ JoobleHttpClient, yalnız izin kapısından sonra ve güvenli çalışma ortamı
 
 Dönüşümde id pozitif long olarak okunur, title ve company ortak JobNormalizer ile temizlenir. location metni korunur; yalnız kesin tanınan Ankara, İstanbul ve İzmir isimleri il koduna dönüşür. Diğer konumlar için il kodu null. Source atfı ve değiştirilmemiş Jooble linki geçici sonuçta tutulur. M2.2, resmi örnekteki https://tr.jooble.org/jdp/{id} biçimini kabul eder; gerçek yanıt pilotunda diğer geçerli link biçimleri değerlendirilmelidir. updated yayın tarihi değildir; postedAt, expiresAt, level, workMode ve skills bilinmeyen alanlardır. Ücret, snippet ve tür alanları DTO tarafından okunabilir fakat ilk sonuç modelinde yayımlanmaz. İzinli alan listesi canlı aktivasyonda kesinleşecektir. Eksik zorunlu alan, hatalı tip, tekrarlı id, geçersiz link, aşırı büyük veya bozuk JSON bütün arama sonucunu INVALID_RESPONSE olarak reddeder. Geçerli boş arama başarılıdır.
 
-80 istek/gün bütçesi V4 ile PostgreSQL'de saklanır ve atomik rezerve edilir. 401/403 kaynak için erişim engeli kaydeder. 429 en az UTC gün sonuna kadar yeni denemeyi engeller, daha uzun geçerli Retry-After dikkate alınır (saniye veya HTTP tarih). Ağ/timeout/5xx hata kodları kontrollüdür; otomatik retry yoktur. Süreli lease, zamanlayıcı ve HTTP çağrılarını yeniden deneme politikası bu teslimin dışında kalır.
+80 istek/gün bütçesi V4 ile PostgreSQL'de saklanır ve atomik rezerve edilir. 401/403 kaynak için erişim engeli kaydeder. 429 en az UTC gün sonuna kadar yeni denemeyi engeller, daha uzun geçerli Retry-After dikkate alınır (saniye veya HTTP tarih). Ağ/timeout/5xx hata kodları kontrollüdür; otomatik retry yoktur. Süreli lease, zamanlayıcı ve snapshot retry politikası M2.3 ile yalnız izinli sentetik kaynaklar için uygulanır. Jooble araması zamanlanmaz ve otomatik retry almaz.
 
 ## Kimlik bilgileri
 
@@ -73,6 +73,10 @@ M4 kapsamında izinli canlı ilandan veya resmi kaynak rehberinden gelen aday ke
 ## M2.1 kaynak kayıt defteri
 
 V3 migration, JOB_SOURCES.md içindeki 33 kaynağı resmi ad, kategori, URL, araştırma tarihi ve izin durumu ile kayıt altına alır. 23 MANUAL_ONLY, 8 PERMISSION_REQUIRED, 2 UNVERIFIED kaynağın tümü disabled kalır. İki VERIFIED dahili demo kaynağı gerçek kullanım izni olan kaynak sayısına dahil edilmez. Registry yalnız iç servis üzerinden okunur. İzin ve canlı erişim politikası sonraki aşamalarda uygulanacaktır.
+
+## M2.3 zamanlama
+
+[İşletim kılavuzu](INGESTION_OPERATIONS.md) global opt-in, izinli kaynak kontrolleri, lease/fencing, kurtarma, Retry-After, bütçe ve JSON günlüklerini tanımlar. Yalnız iki izinli sentetik kaynak scheduled_enabled durumundadır. Gerçek kaynaklar kapalı ve JobSearchAdapter zamanlama dışında kalır. Jooble için mevcut günlük kota ve erişim engeli bağımsız korunur.
 
 ## Kabul ölçütleri
 

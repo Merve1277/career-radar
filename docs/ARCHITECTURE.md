@@ -26,7 +26,7 @@ Her modül kendi tablolarına yazar. Diğer modüller yalnızca açık servisler
 
 JobSourceAdapter.fetch(cursor, limit) bir sayfa kayıt, nextCursor ve tamamlanma bilgisi döndürür. Her kayıt externalId, title, company, location, level, workMode, skills, applyUrl, postedAt ve varsa expiresAt taşır. Sağlayıcıya özel alanları adaptör dönüştürür. M2.1’de tek SyntheticJobSourceAdapter uygulamasının iki ayrı yerel fixture örneği kullanılır (DEMO_JSON ve DEMO_FEED). Gerçek JSON/RSS ayrıştırıcıları ve ağ erişimi ertelenmiştir. Canlı bağlantı ayrı yapılandırılır. Yalnızca onaylı HTTPS hedeflerine çık, yönlendirmeleri kapat, yanıt boyutunu sınırla. HTML yerine düz metin göster.
 
-Aşağıdaki otomatik tarama/HTTP davranışları M2.2 ve sonrası için planlanmıştır; M2.1 kapsamı aşağıda ayrıca tanımlanır.
+Aşağıdaki otomatik tarama ve HTTP davranışları genel hedeflerdir. M2.1, M2.2 ve M2.3 uygulama sınırları ayrı belirtilmiştir.
 
 1. Spring Scheduler her dakika zamanı gelen kaynakları bulur. Varsayılan aralık altı saat, sağlayıcı sınırı önceliklidir. Kaynak satırını atomik olarak süreli kilitle. Kilidi yenile ve yazarken sahiplik belirtecini kontrol et. Süresi dolan çalışmayı başarısız işaretle.
 2. Zamanlanmış katalog taraması yalnızca küçük, tam liste sunan kaynakları destekler. Sayfaları sırayla al. Bağlantı için 5, yanıt için 20 saniye sınırı koy. Ağ ve 5xx hatalarında gecikmeyi artırarak en fazla iki tekrar yap. 429 için Retry-After süresini bekle. 401/403 durumunda kaynağı durdur ve işletmeciye bildir.
@@ -41,7 +41,15 @@ Aşağıdaki otomatik tarama/HTTP davranışları M2.2 ve sonrası için planlan
 - Adaptör sayfa başına en fazla 100 kayıt, en fazla 20 sayfa alır. Eksik, tekrarlanan, geçersiz cursor ve beklenmedik boş snapshot güvenli hata kodları üretir. Tam olmayan ve hatalı kayıt içeren çalışmalarda eksik ilan sayacı artmaz. Hatalı kaydın ham içeriği loglanmaz.
 - Her kaynak için RUNNING satırına kısmi benzersiz indeks uygulanır. Fetch veritabanı işlemi dışında gerçekleşir. Küçük snapshot yazımı kısa transaction ve PostgreSQL advisory transaction lock ile seri hale gelir. Katalog değişiklikleri ve ingestion sonucu aynı transaction'da tamamlanır; yazma hatasında geri alınır ve çalışma FAILED olarak işaretlenir.
 - Sonuçlarda fetched, accepted, rejected ve errorCode kaydedilir. SUCCESS, PARTIAL, FAILED durumları yanında RUNNING izlenebilir. Başarısız veya boş snapshot ilan kapatmaz; iki başarılı tam taramada kaybolan kaynak kaydı pasifleşir. Açıkça verilen expiry tarihi değerlendirilir. Son aktif kaynak kapanınca ilan kapanır.
-- Çalışma sırasında süreç çökerse RUNNING satırı kalabilir. Lease süresi, sahiplik belirteci, kurtarma politikası, zamanlayıcı, HTTP retry/Retry-After ve izin iptali işlemleri M2.2 için ertelenmiştir. Bu sınırlama nedeniyle M2.1 yalnız kontrollü yerel sentetik kullanım içindir. M2.2 Jooble teslimi bağımsız arama adaptörü ile sınırlıdır; süreli lease ve zamanlayıcı ayrıca planlanacaktır.
+- M2.1 döneminde RUNNING satırı süreç kesintisinde kalabiliyordu. M2.3 lease ve kurtarma katmanı bunu kontrollü sentetik taramalar için çözer. M2.2 Jooble teslimi bağımsız arama adaptörü ile sınırlıdır.
+
+## M2.3 zamanlayıcı ve süreli lease
+
+- IngestionSchedulerConfiguration global ayar false iken oluşmaz. Scheduler yalnız SourceRegistry tarafından izinli olarak dönen ve scheduled_enabled işaretli sentetik kaynakları değerlendirir. Adapter supportsScheduledIngestion() ayrıca zorunludur. JobSearchAdapter bu akışa dahil edilmez.
+- IngestionLeaseService ve IngestionLeaseRepository, ingestion_source_state satırını PostgreSQL FOR UPDATE ile kilitler. Kaynak başına bir aktif lease ve RUNNING satırı bulunur. Token runId'dir. PostgreSQL saatiyle claim/renew/release yapılır. Due zamanı ingestion_source_state.next_run_at alanında, kaynak interval_minutes değeri sources tablosundadır.
+- Fetch ve retry beklemeleri transaction dışında yapılır. Her deneme öncesinde sahiplik ve izin tekrar kontrol edilir, bütçe rezerve edilir. Katalog commit'inden önce lease fence alınır; katalog değişikliği, run sonucu ve lease release aynı transaction içinde yapılır. Eski token ile yazma veya finish yapılamaz. Süresi dolan çalışma kurtarma sırasında FAILED/LEASE_EXPIRED olur.
+- Sayfa başına 2 ek retry, üstel backoff ve jitter. Geçici ağ/zaman aşımı/servis hataları retry alabilir. RATE_LIMITED ve uzun Retry-After ipuçları gelecekteki due zamanına taşınır. ACCESS_DENIED kalıcı engel oluşturur. Günlük sentetik attempt bütçesi kalıcı ve UTC bazlıdır, retry dahil bütün denemeler sayılır. Jooble'ın kendi API kotası ayrı kalır.
+- Run geçmişinde attempts, retries, fetched, processed (accepted + rejected), duration_ms, status ve güvenli errorCode alanları tutulur. JSON günlükler ve işletim prosedürleri [INGESTION_OPERATIONS.md](INGESTION_OPERATIONS.md) içinde açıklanır.
 
 ## Arama tabanlı kaynak ve kişisel takip
 
