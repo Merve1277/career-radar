@@ -2,9 +2,12 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M1 geliştirme ortamı, M2.1 sentetik katalog ve M2.2 Jooble Türkiye arama adaptörü ve M2.3 sentetik kaynak zamanlayıcısı. Jooble entegrasyonu varsayılan olarak kapalıdır. İlan arayüzleri ve yetkili canlı kullanım sonraki aşamalardadır.
+**Durum** — M3 demo kapsamı tamamlandı. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
 
 ## Belgeler
+
+- [M3 kalite raporu ve ekran görüntüleri](docs/M3_QA.md)
+- [Resmi bağlantı kontrolleri](docs/SOURCE_VERIFICATION.md)
 
 - [Veri toplama işletimi](docs/INGESTION_OPERATIONS.md) — Zamanlayıcı, lease, retry, kota ve kurtarma
 - [Tasarım sistemi](docs/DESIGN_SYSTEM.md) — Editoryal marka ve açık renkli ürün ekranları
@@ -39,7 +42,7 @@ docker compose up --build
 
 [CareerRadar](http://localhost:8080) · [Readiness](http://localhost:8080/actuator/health/readiness) · [Liveness](http://localhost:8080/actuator/health/liveness)
 
-Readiness veritabanı kullanılabilirken HTTP 200, bağlantı yokken HTTP 503 üretir. Flyway başlangıçta V1 migration çalıştırır. Docker Compose veritabanını named volume ile korur. Durdurmak için docker compose down kullanılır; volume korunur.
+Readiness veritabanı kullanılabilirken HTTP 200, bağlantı yokken HTTP 503 üretir. Flyway başlangıçta bekleyen V1–V7 geçişlerini sırayla uygular. Docker Compose veritabanını named volume ile korur. Durdurmak için docker compose down kullanılır; volume korunur.
 
 ## Kaynak kodla geliştirme
 
@@ -93,9 +96,29 @@ CAREERRADAR_INGESTION_SCHEDULER_ENABLED=true docker compose up -d --build --wait
 
 Varsayılan poll ve ilk gecikme 60 saniye, kaynak aralığı 360 dakika, lease süresi 60 saniyedir. V5, atomik request/attempt bütçesini, çalışma süresini, deneme sayaçlarını ve lease kontrolünü saklar. Tüm otomatik retry denemeleri bütçeye dahil olur. Jooble arama adaptörü zamanlayıcıya bağlı değildir; gerçek kaynaklar kapalı kalır. Ayarlar, güvenli kurtarma ve gözlem sorguları [işletim kılavuzunda](docs/INGESTION_OPERATIONS.md) yer alır.
 
+## M3.1 genel bakış panosu
+
+Açılış sayfasındaki “Panoya git” bağlantısını veya [panoyu](http://localhost:8080/dashboard) açın. Vite geliştirme sunucusunda yol [localhost:5173/dashboard](http://localhost:5173/dashboard) olur. Vite /api ve readiness isteklerini aynı backend’e iletir.
+
+Pano salt okunurdur. Boş katalogda örnek kayıtları görmek için yukarıdaki M2.1 tek seferlik yükleme komutunu kullanın. Yenile düğmesi yalnız mevcut kataloğu okur. Kaynaklarda “İzinli” ifadesi katalogda gösterim iznini belirtir. Zamanlayıcı ve canlı Jooble erişimi kapalı kalır. Tarihler Türkiye saatidir.
+
+## M3.2 ilan keşfi
+
+Panodaki **İlanları keşfet** bağlantısı [ilan aramasını](http://localhost:8080/jobs) açar. Vite kullanıyorsanız [geliştirme sunucusundaki ilanları](http://localhost:5173/jobs) açın. İlk kurulumda katalog boşsa M2.1 yükleme komutunu kullanın. V6 mevcut demo verisini otomatik düzeltir. Eski sürümle veri aktarımını durdurduktan sonra güncel backend’i başlatın.
+
+Başlık, şirket veya teknoloji yazıp Ara düğmesine basın. Şehir, deneyim, istihdam türü ve çalışma biçimi seçimleri hemen uygulanır. Sıralama ve filtre değişiklikleri ilk sayfaya döner. Her sayfada varsayılan olarak altı ilan gösterilir. Sonuç URL’sini paylaşabilirsiniz. Arama metni tarayıcı geçmişinde görüneceğinden kişisel bilgi girmeyin.
+
+Doğrulama için [İzmir’deki hibrit stajları](http://localhost:8080/jobs?cityCode=35&level=INTERN&employmentType=INTERNSHIP&workMode=HYBRID) açın. Standart demo verisinde iki sonuç beklenir. Filtreleri kaldırınca 17 benzersiz ilan, panoda 7 staj ilanı görünür. Canlı kaynak erişimi ve başvuru işlevleri kapalıdır.
+
+## M3.3 ilan detayı ve kaynak rehberi
+
+[İlanlar](http://localhost:8080/jobs) veya [pano](http://localhost:8080/dashboard) üzerinden bir ilanı seçin. Kartlara Tab ile ulaşabilir, Enter ile açabilirsiniz. İlanlara dön bağlantısı önceki filtreleri, sıralamayı ve sayfayı korur. Panodan gelindiğinde son ilanlar bölümüne dönülür. V7 açıklama ve gereksinim sütunlarını boş olarak ekler. Demo ilanlarına başvuru yapılamaz.
+
+[Kaynak rehberi](http://localhost:8080/sources) demo yüklemesi olmadan da çalışır. Kurum adı ve kategori birlikte filtrelenir. Bağlantılar yalnızca kullanıcı açtığında yeni sekmeye gider. Kurumlar otomatik izlenmez. Rehberdeki sayı kurum sayısıdır. Vite üzerinde aynı yollar 5173 portundadır.
+
 ## Test ve derleme
 
-PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota ve M2.3 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration ve scheduled_workflow adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
+PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1, M3.2 ve M3.3 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration ve search_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
 
 ## Sürüm tercihleri
 
@@ -105,6 +128,19 @@ PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizin
 - React 19.3.1, Vite 8.4.4, TypeScript 7.1.2, Tailwind CSS 4.3.5, Vitest 5.1.2. Tam bağımlılık ağacı package-lock.json ile sabitlenir.
 - Bricolage Grotesque Variable ve Fraunces Variable 5.3.2, yerel Fontsource paketleri. Radar illüstrasyonu CSS ile oluşturulur.
 - PostgreSQL 17 Alpine; Flyway ve PostgreSQL JDBC sürümleri Spring Boot dependency management tarafından seçilir.
+
+## M3 regresyonu
+
+Ayrı test veritabanını yukarıdaki gibi hazırladıktan sonra depo kökünden çalıştırın. DB_URL, DB_USERNAME ve DB_PASSWORD yalnız yerel test ortamından alınır.
+
+```sh
+(cd backend && ./mvnw -B clean verify)
+(cd frontend && npm ci && npm run typecheck && npm test && npm run build && npm audit)
+git diff --check
+gitleaks git --redact --log-opts="origin/main..HEAD" .
+```
+
+Gitleaks ayrı bir yerel araçtır. Tarayıcı akışları, kesinti senaryoları, veri hacmi ve sınırlamalar [M3 kalite raporunda](docs/M3_QA.md) yer alır. Kesinti ve yük testleri için yalnızca atılabilir bir ortam kullanın.
 
 ## Gizli bilgiler
 

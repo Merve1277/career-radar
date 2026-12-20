@@ -45,7 +45,7 @@ export default function App() {
           <span className="brand-symbol" aria-hidden="true"><span /></span>
           CareerRadar<span className="brand-period">.</span>
         </div>
-        <span className="edition">Geliştirme ortamı <span aria-hidden="true">/</span> M1</span>
+        <a className="edition" href="/dashboard">Panoya git ↗</a>
       </header>
       <main id="main" className="shell main-content" data-enter>
         <section className="hero" aria-labelledby="title">
@@ -93,7 +93,7 @@ export default function App() {
       </main>
       <footer className="shell colophon">
         <span>CareerRadar</span>
-        <span>Proje temeli · M1</span>
+        <span>Demo sürümü</span>
       </footer>
     </div>
   )
