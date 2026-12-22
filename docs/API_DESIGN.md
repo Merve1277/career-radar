@@ -2,7 +2,7 @@
 
 Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak GET /actuator/health/readiness ve GET /actuator/health/liveness yollarında sunulur. Readiness veritabanına bağlıdır; yanıt yalnızca status alanını içerir. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [veri modeli](DATA_MODEL.md) ile aynıdır. Türkçe etiketleri arayüz üretir. Tüm kişisel uçlarda hesap oturumdan alınır.
 
-M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano, ilan araması, ilan detayı ve kaynak rehberi uygulanmıştır. M4.1 oturum uçları ile GET /me uygulanmıştır. Diğer kişisel uçlar taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
+M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano, ilan araması, ilan detayı ve kaynak rehberi uygulanmıştır. M4.1 oturum uçları ile GET /me uygulanmıştır. M4.2 GET ve PUT /me/profile uygulanmıştır. Diğer kişisel uçlar taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
 
 ## M3.1 genel bakış (uygulandı)
 
@@ -30,7 +30,7 @@ Herkese açık `GET /api/v1/dashboard` parametre almaz. 200 yanıtı `Cache-Cont
 | DELETE /me/manual-tracked-jobs/{id} | Üye | 204 kayıt silinir |
 | GET /me/profile | Üye | 200 profil veya boş varsayılanlar |
 | PUT /me/profile | Üye | 200 profilin tamamını değiştirir |
-| DELETE /me/profile | Üye | 204 tercihleri kaldırır |
+| DELETE /me/profile (taslak) | Üye | 204 tercihleri kaldırır |
 | GET /me/tracked-jobs | Üye | 200 takip sayfası, isteğe bağlı status filtresi |
 | PUT /me/tracked-jobs/{jobId} | Üye | 201 yeni veya 200 güncel takip |
 | DELETE /me/tracked-jobs/{jobId} | Üye | 204 takipten çıkarır |
@@ -92,11 +92,18 @@ Geçersiz, bilinmeyen veya skill dışında yinelenen parametreler 400 INVALID_F
 
 ## Yazma örnekleri
 
-PUT /me/profile için tüm alanlar gönderilir. Boş tercihler null veya boş dizi olur. Bildirim açmak için en az bir beceri gerekir.
+### M4.2 kariyer profili
+
+GET ve PUT /api/v1/me/profile yalnız oturum sahibine açıktır. İlk GET boş dizeler ve diziler döndürür, kayıt oluşturmaz. PUT tam değişimdir. Gönderilmeyen veya null alanlar temizlenir. Başarılı yanıt 200 ve normalleştirilmiş profil nesnesidir. PUT için X-CSRF-TOKEN gerekir. Geçersiz CSRF 403, kimlik doğrulama eksikliği 401, bilinmeyen alanlar (accountId dahil), yanlış tür veya sınır aşımı 400 döndürür.
 
 ```json
-{"cityCode":"35","level":"JUNIOR","workMode":null,"skills":["java","sql"],"alertsEnabled":true}
+{"displayName":"Demo","title":"Yazılım geliştirici","summary":"","education":"BACHELOR","experience":"JUNIOR","skills":["java","sql"],"roles":["yazılım geliştirici"],"cities":["06","34"],"industries":["teknoloji"],"employmentTypes":["FULL_TIME"],"workModes":["HYBRID","REMOTE"]}
 ```
+
+- displayName 80, title 120, summary 600 karakter. Metinler katalogdaki NFKC ve boşluk kurallarıyla işlenir.
+- education için HIGH_SCHOOL, ASSOCIATE, BACHELOR, MASTER, DOCTORATE. experience için INTERN, NEW_GRAD, JUNIOR.
+- skills en çok 30, roles ve industries ayrı ayrı 10 öğe. Her öğe en çok 80 karakterdir. Beceriler katalogdaki küçük harf kuralıyla, roller ve sektörler Türkçe küçük harfle tekilleştirilir.
+- cities en çok 10 adet iki basamaklı il kodu (01–81). employmentTypes için FULL_TIME, PART_TIME, INTERNSHIP ve workModes için REMOTE, HYBRID, ONSITE kullanılır. Her biri en çok üç öğedir. Dizi sınırları tekilleştirmeden önce denetlenir.
 
 PUT /me/tracked-jobs/{jobId} gövdesi `{"status":"APPLIED"}` olur. Aynı isteğin tekrarı yeni satır açmaz. Kapalı ilana yeni takip açılamaz, mevcut takip güncellenebilir.
 

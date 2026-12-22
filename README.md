@@ -2,7 +2,7 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli incelemeye hazır. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
+**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
 
 ## Belgeler
 
@@ -137,7 +137,7 @@ Betik Docker imajından sabitlenmiş dağıtımı geçici dizine çıkarır ve K
 
 ## Test ve derleme
 
-PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1, M3.2, M3.3 ve M4.1 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration, search_integration ve identity_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
+PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1, M3.2, M3.3, M4.1 ve M4.2 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration, search_integration ve identity_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
 
 ## Sürüm tercihleri
 
@@ -164,3 +164,19 @@ Gitleaks ayrı bir yerel araçtır. Tarayıcı akışları, kesinti senaryoları
 ## Gizli bilgiler
 
 Gerçek anahtarlar ve parolalar sadece backend çalışma ortamına aktarılır. .env.example boş parola alanı içerir. VITE_ isimli değişkenlere sır konmaz; bunlar tarayıcıya açılabilir. Gerçek .env, yerel yapılandırmalar ve anahtar dosyaları Git ve Docker build context dışındadır. CI yalnız geçici test veritabanı için kurgusal kimlik bilgisi kullanır. Actuator sadece health uçlarını yayımlar ve bileşen ayrıntısını gizler. Üretim için ayrı roller, TLS ve sır yönetimi canlıya geçiş aşamasında uygulanacaktır.
+
+## M4.2 kariyer profili
+
+Yerel oturum açma adımlarını tamamlayın. Girişten sonra Hesabım → Kariyer profilim bağlantısını açın. /profile sayfasında tüm alanlar isteğe bağlıdır. Beceriler, roller ve sektörler Enter veya Ekle ile eklenir. Kaydet, henüz eklenmemiş metinleri de işler. Vazgeç son kayıtlı değerlere döner. Çıkış yapıp aynı sentetik hesapla yeniden giriş yaptığınızda profil PostgreSQL’den yüklenir.
+
+Yerel deneme için yalnız sentetik bilgi kullanın. Oturum sona erince kaydedilmemiş taslak silinir. Tarayıcının sayfadan ayrılma uyarısı mobil uygulamanın zorla kapatılması gibi durumlarda garanti edilmez. [API sözleşmesi](docs/API_DESIGN.md) ve [oturum sınırları](docs/AUTHENTICATION.md).
+
+### macOS üzerinde çevrimdışı frontend kontrolü
+
+iCloud'un yalnız bulutta tuttuğu bağımlılıklar derlemeyi durdurabilir. `ls -lO` çıktısındaki `dataless` işareti yerel içerik bulunmadığını gösterir. Finder'da yerel tutma seçeneği kullanılabilir. Alternatif olarak npm önbelleği tam ise depo kökünden aşağıdaki komutları çalıştırın. Projeye ve mevcut node_modules dizinine dokunmadan kilitli sürümlerle geçici bir kopyayı doğrular.
+
+```sh
+check_dir="$(mktemp -d /private/tmp/career-check.XXXXXX)" &&
+cp -R frontend/src frontend/index.html frontend/package*.json frontend/tsconfig.json frontend/vite.config.ts "$check_dir/" &&
+(cd "$check_dir" && npm ci --offline --no-audit --no-fund && npm run typecheck && npm test && npm run build)
+```

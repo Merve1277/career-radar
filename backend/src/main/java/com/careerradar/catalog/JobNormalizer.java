@@ -38,7 +38,7 @@ public class JobNormalizer {
         String title = text(raw.title(), 300);
         String company = text(raw.company(), 200);
         String cityCode = raw.cityCode();
-        if (cityCode != null && !CITY.matcher(cityCode).matches()) {
+        if (cityCode != null && !validCity(cityCode)) {
             throw new IllegalArgumentException("INVALID_CITY");
         }
         if (raw.postedAt() != null && raw.expiresAt() != null
@@ -49,7 +49,7 @@ public class JobNormalizer {
         String url = canonicalDemoUrl(raw.deduplicationUrl());
         String dedupKey = url == null ? null : digest(normalizedCompany + "\n" + url);
         List<String> skills = raw.skills() == null ? List.of() : raw.skills().stream()
-                .map(skill -> text(skill, 80).toLowerCase(Locale.ROOT))
+                .map(this::normalizeSkill)
                 .distinct().sorted().toList();
         if (skills.size() > 30) {
             throw new IllegalArgumentException("TOO_MANY_SKILLS");
@@ -66,7 +66,11 @@ public class JobNormalizer {
         return value;
     }
 
-    private String text(String value, int limit) {
+    public boolean validCity(String code) { return CITY.matcher(code).matches(); }
+
+    public String normalizeSkill(String skill) { return text(skill, 80).toLowerCase(Locale.ROOT); }
+
+    public String text(String value, int limit) {
         if (value == null) {
             throw new IllegalArgumentException("MISSING_TEXT");
         }
@@ -79,7 +83,7 @@ public class JobNormalizer {
         return normalized;
     }
 
-    String fold(String value) {
+    public String fold(String value) {
         return Normalizer.normalize(value.toLowerCase(TURKISH), Normalizer.Form.NFC);
     }
 

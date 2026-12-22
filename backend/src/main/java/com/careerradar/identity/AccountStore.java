@@ -2,6 +2,7 @@ package com.careerradar.identity;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -28,8 +29,8 @@ class AccountStore {
 
     record Account(UUID id, Instant createdAt) {}
 
-    Account current(UUID id) {
-        return jdbc.queryForObject("SELECT id, created_at FROM accounts WHERE id = ?",
-                (r, i) -> new Account(r.getObject("id", UUID.class), r.getTimestamp("created_at").toInstant()), id);
+    Optional<Account> current(UUID id) {
+        return jdbc.query("SELECT id, created_at FROM accounts WHERE id = ?",
+                (r, i) -> new Account(r.getObject("id", UUID.class), r.getTimestamp("created_at").toInstant()), id).stream().findFirst();
     }
 }

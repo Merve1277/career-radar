@@ -30,3 +30,19 @@ Tek süreçli bellek oturumları çoklu sunucu dağıtımı için yeterli değil
 Spring Security 7.2.1 için [OIDC istemci kurulumu](https://docs.spring.io/spring-security/reference/servlet/oauth2/login/core.html), [Authorization Code ve PKCE](https://docs.spring.io/spring-security/reference/servlet/oauth2/client/authorization-grants.html), [oturum yönetimi](https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html), [CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html) ve [çıkış](https://docs.spring.io/spring-security/reference/servlet/authentication/logout.html) incelendi. Keycloak için [resmi dağıtım](https://www.keycloak.org/downloads), [imaj](https://www.keycloak.org/server/containers) ve [realm içe aktarma](https://www.keycloak.org/server/importExport) belgeleri kullanıldı.
 
 Yerel Keycloak, dev/oidc/themes/careerradar altındaki login temasını yükler. Türkçe mesajlar ve CSS özelleştirildi. Form, parola işleme ve hata akışı sağlayıcının kendi şablonunda kalır. Tema değişikliklerinden sonra start.sh yeniden başlatılır.
+
+## M4.2 oturum sınırı
+
+/profile yalnız HTML kabuğudur. GET ve PUT /api/v1/me/profile işleminde Spring Security oturumundaki uygulama UUID’si kullanılır. İstemci hesap seçemez. PUT oturuma bağlı CSRF değeri gerektirir. Taslak yalnız React belleğinde tutulur. Sekme yeniden görünür olduğunda hesap denetlenir. Hesap değişimi, geçersiz oturum, kayıtta 401/403 veya süre sınırı formu temizler. Girişten sonra yalnız son başarılı kayıt geri gelir. Oturum süresi dolmadan önce kaydedin.
+
+İki farklı sentetik kimlik için izolasyon ve başka oturumun CSRF değerinin reddi IdentityIntegrationTest içinde yerel OIDC taklidiyle sınanır. Gerçek yerel Keycloak denemesi için yalnız demo hesabını kullanın. Genel kayıt kapalıdır.
+
+### 22 Aralık 2026 yerel doğrulaması
+
+Chrome ile gerçek yerel sağlayıcıda hatalı parola, giriş, kayıt, sayfa yenileme, vazgeçme, ayrılma uyarısı, çıkış ve yeniden giriş denendi. Düzenleme sırasında test tarayıcısının oturum çerezi kaldırılınca PUT 403 döndü ve form temizlendi. Bu test gerçek 30 dakikalık bekleme süresini ölçmez. [Giriş](screenshots/m4/profile/login-1440.png), [sağlayıcı](screenshots/m4/profile/provider-390.png), [hesap](screenshots/m4/profile/account-768.png) ve [profil](screenshots/m4/profile/profile-1440.png) örnekleri yalnız sentetik veridir.
+
+### M4.2 son kontrol
+
+Önceki tekil /me 500 yanıtına ait tam yığın izi korunmadı. Eski sürecin filtrelenmiş çıktısı nedeni belirlemek için yeterli değildi. PostgreSQL bağlantı kabul etti, incelenen 48 saatlik veritabanı günlüklerinde bağlantı sınırı veya bağlantı kesme belirtisi bulunmadı. Onarlı gruplarda 100 kimliği doğrulanmış okuma başarılı oldu. Çalışan JAR’ın yeniden paketlenmesi de gözlem sırasında gerçekleşmişti. Bu olayın nedeni doğrulanamadı.
+
+Ayrı bir regresyon testi, açık oturumun hesap satırı kaybolduğunda /me için 500 yanıtını yeniden üretti. Artık eksik satırda oturum geçersiz kılınır ve 401 döner. Bağlantı arızaları eksik hesap sayılmaz. Bu senaryonun ilk olayla aynı olduğu kanıtlanmadı.

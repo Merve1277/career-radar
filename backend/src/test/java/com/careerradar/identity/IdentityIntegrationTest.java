@@ -53,6 +53,18 @@ class IdentityIntegrationTest {
     @LocalServerPort int port;
     @Autowired AccountStore accounts;
     @Autowired Stub stub;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void staleSessionWithMissingAccountIsInvalidated() throws Exception {
+        var client = browser();
+        login(client, UUID.randomUUID().toString(), true);
+        UUID id = UUID.fromString(field(client, "/api/v1/me", "id"));
+        jdbc.update("DELETE FROM accounts WHERE id = ?", id);
+        assertThat(request(client, "/api/v1/me", null).statusCode()).isEqualTo(401);
+        assertThat(request(client, "/api/v1/me/profile", null).statusCode()).isEqualTo(401);
+    }
+
     private static final JsonMapper JSON = new JsonMapper();
 
     @TestConfiguration
@@ -193,5 +205,56 @@ class IdentityIntegrationTest {
         assertThat(accounts.resolve("https://one.invalid", "fixture")).isEqualTo(id);
         assertThat(accounts.resolve("https://two.invalid", "fixture")).isNotEqualTo(id);
         assertThatThrownBy(() -> accounts.resolve("https://one.invalid", "")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static final String PROFILE = "/api/v1/me/profile";
+
+    private HttpResponse<String> put(HttpClient client, String csrf, String body) throws Exception {
+        var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + PROFILE))
+                .header("Content-Type", "application/json").PUT(HttpRequest.BodyPublishers.ofString(body));
+        if (csrf != null) builder.header("X-CSRF-TOKEN", csrf);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void profileBelongsOnlyToSessionAndSurvivesLogout() throws Exception {
+        var first = browser();
+        var second = browser();
+        assertThat(request(first, PROFILE, null).statusCode()).isEqualTo(401);
+        assertThat(put(first, field(first, "/api/v1/session", "csrfToken"), "{}").statusCode()).isEqualTo(401);
+        String subject = UUID.randomUUID().toString();
+        login(first, subject, true);
+        login(second, UUID.randomUUID().toString(), true);
+        String token = field(first, "/api/v1/session", "csrfToken");
+        assertThat(put(first, null, "{}").statusCode()).isEqualTo(403);
+        assertThat(put(second, token, "{}").statusCode()).isEqualTo(403);
+        String body = """
+                {"displayName":"Demo","skills":[" Java ","JAVA"],"cities":["34","34"],
+                 "roles":["İş Analisti","iş analisti"],"workModes":["REMOTE"]}
+                """;
+        var saved = put(first, token, body);
+        assertThat(saved.statusCode()).isEqualTo(200);
+        assertThat(saved.body()).contains("\"skills\":[\"java\"]", "\"cities\":[\"34\"]", "\"roles\":[\"iş analisti\"]");
+        assertThat(field(second, PROFILE, "displayName")).isEmpty();
+        assertThat(put(second, field(second, "/api/v1/session", "csrfToken"),
+                "{\"accountId\":\"" + field(first, "/api/v1/me", "id") + "\"}").statusCode()).isEqualTo(400);
+        assertThat(field(first, PROFILE, "displayName")).isEqualTo("Demo");
+        assertThat(put(first, token, "{\"displayName\":\"Edited\"}").statusCode()).isEqualTo(200);
+        request(first, "/api/v1/auth/logout", token);
+        assertThat(put(first, token, "{}").statusCode()).isEqualTo(403);
+        login(first, subject, true);
+        assertThat(field(first, PROFILE, "displayName")).isEqualTo("Edited");
+    }
+
+    @Test
+    void rejectsInvalidProfileFields() throws Exception {
+        var client = browser();
+        login(client, "validation", true);
+        String token = field(client, "/api/v1/session", "csrfToken");
+        for (String body : new String[]{"{\"cities\":[\"82\"]}", "{\"skills\":[1]}", "{\"education\":\"INVALID\"}",
+                "{\"experience\":\"OTHER\"}", "{\"workModes\":[\"INVALID\"]}", "{\"employmentTypes\":[\"INVALID\"]}",
+                "{\"summary\":\"" + "x".repeat(601) + "\"}", "{\"roles\":[" + "\"a\",".repeat(10) + "\"b\"]}"}) {
+            assertThat(put(client, token, body).statusCode()).isEqualTo(400);
+        }
     }
 }

@@ -1,20 +1,20 @@
 # PostgreSQL veri modeli
 
-M1 V1 temeli, M2.1 V2/V3 katalog şeması ve M2.2 V4 Jooble istek durumu ve M2.3 V5 lease/çalışma geçmişi ile M3.2 V6 istihdam türü ve M3.3 V7 isteğe bağlı ilan metinleri uygulanmıştır. M4.1 V8 accounts tablosunu ekler. Profil, takip ve bildirim tabloları mantıksal taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
+M1 V1 temeli, M2.1 V2/V3 katalog şeması ve M2.2 V4 Jooble istek durumu ve M2.3 V5 lease/çalışma geçmişi ile M3.2 V6 istihdam türü ve M3.3 V7 isteğe bağlı ilan metinleri uygulanmıştır. M4.1 V8 accounts tablosunu ekler. M4.2 V9 career_profiles tablosunu ekler. Takip ve bildirim tabloları taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
 
 ## Hesap ve takip
 
 | Tablo | Alanlar ve kısıtlar |
 |---|---|
 | accounts | id UUID, issuer VARCHAR(512) ve subject VARCHAR(255) birlikte benzersiz ve zorunlu, created_at TIMESTAMPTZ. E-posta, ad, parola ve sağlayıcı belirteçleri tutulmaz |
-| profiles | account_id aynı zamanda birincil anahtar. city_code, level, work_mode isteğe bağlı. skills text[] boş başlayabilir. alerts_enabled varsayılan false, alerts_since ve checked_until isteğe bağlı |
+| career_profiles | account_id UUID birincil anahtar ve accounts.id dış anahtarıdır (ON DELETE CASCADE). profile JSONB zorunlu nesne, updated_at timestamptz son kayıt zamanıdır. |
 | tracked_jobs | account_id, job_id birlikte benzersiz. status zorunlu |
 | manual_tracked_jobs | account_id, title, company, apply_url, status. Başlık ve bağlantı zorunlu, şirket isteğe bağlı. (account_id, apply_url) benzersiz |
 | notifications | account_id, job_id birlikte benzersiz. score 0–100, read_at boşsa okunmamış |
 
 V8 doğrulanmış OIDC kimliğini (issuer, subject) üzerinden tek bir atomik INSERT ON CONFLICT ile eşler. İki sağlayıcıdaki aynı subject farklı hesaplara aittir. Oturum bilgisi veritabanında tutulmaz. Yerel sağlayıcı ile üretim aynı veritabanını paylaşmamalıdır.
 
-İleri aşama taslağında hesap 0 veya 1 profile, çok sayıda takip ve bildirime sahiptir. Hesap silinince profiles, tracked_jobs, manual_tracked_jobs ve notifications tablolarında CASCADE uygulanır. Profil silinince tarama durur, takipler ve geçmiş bildirimler kalır. Okunmuş bildirimi tekrar üretme.
+İleri aşama taslağında hesap 0 veya 1 profile, çok sayıda takip ve bildirime sahiptir. Hesap silinince career_profiles, tracked_jobs, manual_tracked_jobs ve notifications tablolarında CASCADE uygulanır. Profil silinince tarama durur, takipler ve geçmiş bildirimler kalır. Okunmuş bildirimi tekrar üretme.
 
 Takip durumları SAVED, APPLIED, INTERVIEW, OFFER, REJECTED, WITHDRAWN. Kullanıcı hatasını düzeltebilmesi için durumlar arasında serbest geçiş vardır. İlk kayıt herhangi bir geçerli durumla açılabilir.
 
@@ -51,3 +51,7 @@ V7 listings tablosuna NULL kabul eden description ve requirements metin alanlar�
 - Açık jobs için (first_published_at DESC, id DESC), listings için (job_id, active), kaynaklar için (enabled, next_run_at), takipler için (account_id, updated_at DESC), bildirimler için (account_id, created_at DESC) indeksleriyle başla.
 - İlk arama normalize başlık ve şirket üzerinde parametreli alt dize sorgusudur. Gerçek sorgu planını ölçmeden ek indeks veya arama servisi ekleme.
 - Tarama günlükleri için öneri 30 gün. Son görülen tarama silinirse last_seen_run_id null olur, last_seen_at korunur. Yedekten dönüş için gereken silme kaydının asgari içeriği ve erişim süresi canlı öncesinde kararlaştırılacak.
+
+## M4.2 profil kayıtları
+
+Hesap başına en fazla bir satır vardır. İlk PUT işleminde oluşur. Parametreli INSERT ON CONFLICT ile tüm profil tek transaction içinde yazılır. Eşzamanlı düzenlemede son başarılı yazma geçerlidir. V9 metin uzunlukları, sınıflandırmalar ve dizi boyutları için CHECK kuralları içerir. Öğelerin türü, il kodu, tekilleştirme ve izin verilen alanlar uygulamada doğrulanır. Kimlik bilgileri ve OIDC belirteçleri profil verisine eklenmez.

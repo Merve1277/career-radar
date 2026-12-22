@@ -63,3 +63,5 @@ Puanlamayı, açıklamaları ve zamanlanmış bildirim taramasını tamamla.
 | Üretim OIDC sağlayıcısı ve barındırma maliyeti | Canlı öncesi | Tek sağlayıcı, tek sunucu. Kesintisiz hizmet garantisi yok |
 | Saklama, yedekler, yurt dışı aktarım ve silme | Gerçek kullanıcı verisi alınmadan | Sentetik hesaplarla test et |
 | Bildirim eşiği ve filtre öncelikleri | Pilot sonrası | Kullanıcı geri bildirimiyle yeniden değerlendir |
+
+**M4.2 — Kariyer profili.** V9 ile hesap başına kalıcı profil, oturum sahibine özel GET ve PUT, isteğe bağlı 11 alan, çoklu tercihler, doğrulama, değişiklik uyarısı ve vazgeçme. Jooble ve diğer canlı kaynaklar kapalıdır. CV yükleme, yapay zekâ eşleştirmesi, ilan kaydetme ve başvuru takibi kapsam dışındadır.

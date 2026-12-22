@@ -29,7 +29,7 @@ class IdentityController {
         this.enabled = clients.getIfAvailable() != null && clients.getObject().findByRegistrationId("career") != null;
     }
 
-    @GetMapping({"/login", "/account"})
+    @GetMapping({"/login", "/account", "/profile"})
     String page() {
         return "forward:/index.html";
     }
@@ -51,15 +51,24 @@ class IdentityController {
     }
 
     @GetMapping("/api/v1/me")
-    ResponseEntity<AccountStore.Account> current(Authentication auth) {
+    ResponseEntity<AccountStore.Account> current(Authentication auth, HttpServletRequest request, HttpServletResponse response) {
         if (!(auth.getPrincipal() instanceof UUID id)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(accounts.current(id));
+        var account = accounts.current(id);
+        if (account.isEmpty()) {
+            endSession(request, response, auth);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).cacheControl(CacheControl.noStore()).build();
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(account.get());
     }
 
     @PostMapping("/api/v1/auth/logout")
     ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response, Authentication auth) {
+        endSession(request, response, auth);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
+    private void endSession(HttpServletRequest request, HttpServletResponse response, Authentication auth) {
         new SecurityContextLogoutHandler().logout(request, response, auth);
         new CookieClearingLogoutHandler("CRSESSION").logout(request, response, auth);
-        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 }

@@ -87,6 +87,7 @@ export function AccountPage() {
     <main id="account" className="account" tabIndex={-1}>
       <h1>Hesabım</h1>
       {typeof state === 'object' && state.account ? <>
+        <a className="identity-action" href="/profile">Kariyer profilim <Icon name="arrow" /></a>
         <section><h2>Oturum açık</h2>
           <p>Hesap oluşturma tarihi <time dateTime={state.account.createdAt}>{new Date(state.account.createdAt)
             .toLocaleDateString('tr-TR', { dateStyle: 'long', timeZone: 'Europe/Istanbul' })}</time></p>
