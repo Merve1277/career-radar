@@ -1,5 +1,7 @@
 # Kaynak entegrasyon planı
 
+> **22 Aralık 2026 · M5.0** — [Güncel izin matrisi ve pilot sınırları](LIVE_SOURCE_READINESS.md) aşağıdaki erken planların önündedir. Canlı istek yetkisi yoktur. İlk pilot için öneri, ayrı onaydan sonra toplam en fazla üç çağrıdır. İki haftalık ölçüm sonraki bir değerlendirmedir.
+
 19 Aralık 2026 revizyonu için [kaynak envanteri](JOB_SOURCES.md). MVP önceliği Türkiye odaklı en az bir izinli canlı iş API'si, resmi kaynak rehberi, manuel başvuru takibi ve açıkça etiketli test verisidir. Canlı kaynak aktivasyonu koşullara bağlıdır. Kullanıcının onayından sonra başvuru ve koşul teyidi yapılabilir.
 
 | Öncelik | Aday | Neden | Aktivasyon engeli |

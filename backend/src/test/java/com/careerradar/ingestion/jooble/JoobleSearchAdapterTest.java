@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -37,6 +38,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -87,6 +89,36 @@ class JoobleSearchAdapterTest {
     void tearDown() {
         server.stop(0);
         executor.shutdownNow();
+    }
+
+    @Test
+    void rehearsesThreeFirstPagesUsingOnlyLoopbackAndReportsCountsNotContent() throws IOException {
+        respond(200, SUCCESS, null);
+        var pages = JooblePilotReview.PLAN.stream().map(adapter::search).toList();
+        assertThat(calls.get()).isEqualTo(3);
+        assertThat(pages).allMatch(page -> page.page() == 1 && page.size() == 10);
+        var summary = JooblePilotReview.summarize(pages);
+        assertThat(summary).isEqualTo(new JooblePilotReview.Summary(3, 3, 1, 2, 0, 0, 1, 0));
+        assertThat(summary.toString()).doesNotContain("IŞIK", "Jooble.org", "ref=demo", "Fictional");
+        assertThatThrownBy(() -> JooblePilotReview.summarize(java.util.Collections.nCopies(4, pages.get(0))))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(calls.get()).isEqualTo(3);
+    }
+
+    @Test
+    void pilotReportsMissingAttributionAndLocationWithoutInferringEligibility() throws IOException {
+        respond(200, SUCCESS.replace("Demo Fictional Board", "").replace("IZMIR", ""), null);
+        var page = adapter.search(JooblePilotReview.PLAN.get(0));
+        assertThat(JooblePilotReview.summarize(List.of(page)))
+                .isEqualTo(new JooblePilotReview.Summary(1, 1, 1, 0, 1, 1, 0, 0));
+    }
+
+    @Test
+    void pilotStopsOnInvalidFirstPageWithoutFetchingAnotherOrFollowingLinks() throws IOException {
+        respond(200, SUCCESS.replace("tr.jooble.org", "unapproved.invalid"), null);
+        assertThatThrownBy(() -> JooblePilotReview.PLAN.stream().map(adapter::search).toList())
+                .isInstanceOf(JoobleException.class);
+        assertThat(calls.get()).isOne();
     }
 
     @Test

@@ -2,9 +2,11 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. M4.3 kaydedilen ilanlar tamamlandı. M4.4 kişisel başvuru takibi yerel demo kapsamındadır. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
+**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. M4.3 kaydedilen ilanlar tamamlandı. M4 birleştirildi. M5.0 çevrimdışı hazırlık aşamasındadır. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
 
 ## Belgeler
+
+- [M5.0 gerçek kaynak hazırlığı, izin matrisi ve Jooble pilotu](docs/LIVE_SOURCE_READINESS.md)
 
 - [Yerel kimlik sağlayıcısı ve oturum güvenliği](docs/AUTHENTICATION.md)
 
@@ -26,7 +28,7 @@ Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek 
 
 React, TypeScript ve Tailwind CSS ile geliştirilecek arayüz aynı alan adındaki Java ve Spring Boot API’sini kullanacak. PostgreSQL hem uygulama verisini hem de zamanlanmış işlerin durumunu saklayacak. Docker Compose ile tek sunucuda başlanacak.
 
-İlk ilan gösterimi sentetik verilerle yapılacak. Canlı kaynakların kullanım ve yeniden yayımlama izinleri ayrı ayrı doğrulanacak.
+İlan gösterimi yalnız sentetik veriler kullanır. Canlı kaynakların kullanım ve yeniden yayımlama izinleri ayrı ayrı doğrulanacak.
 
 ## Yerel çalıştırma
 
