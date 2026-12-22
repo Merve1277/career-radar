@@ -1,3 +1,4 @@
+import { Bookmark, Bookmarks } from './Bookmark'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Icon, Navigation, Timestamp, cityNames, levels, modes, sourceNames } from './AppShell'
 import { employment, parseFilters, queryString, searchJobs, sorts, updateFilters,
@@ -35,7 +36,7 @@ export function JobCard({ job, search = '' }: { job: Job, search?: string }) {
           {job.title.replace(/^Demo — /, '')}<Icon name="arrow" /></a></h3>
         <div className="company">{job.company}</div>
       </div>
-      <span className="demo-label">Demo</span>
+      <div className="listing-tools"><span className="demo-label">Demo</span><Bookmark job={job} /></div>
     </div>
     <div className="facts">
       <span><Icon name="pin" />{job.cityCode ? cityNames[job.cityCode] ?? job.cityCode : 'Şehir belirtilmemiş'}</span>
@@ -156,7 +157,7 @@ export default function Discovery() {
               : filtered ? <>Bu aramayla eşleşen ilan yok.<button onClick={clear}>Tüm ilanları göster</button></>
                 : <>Henüz açık demo ilanı yok.<button onClick={() => apply({})}>Yenile</button></>}
           </div> : <>
-            {result.items.map(job => <JobCard key={job.id} job={job} search={location.search} />)}
+            <Bookmarks jobs={result.items}>{result.items.map(job => <JobCard key={job.id} job={job} search={location.search} />)}</Bookmarks>
             <Pagination data={result} change={go} />
           </>}
       </section>

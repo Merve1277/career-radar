@@ -1,0 +1,25 @@
+# Loopback-only JVM development profile. Do not activate in deployment.
+server:
+  address: 127.0.0.1
+  servlet:
+    session:
+      cookie:
+        secure: false
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          career:
+            client-id: career-local
+            client-authentication-method: none
+            authorization-grant-type: authorization_code
+            redirect-uri: "http://127.0.0.1:${CAREERRADAR_LOCAL_PORT:5173}/login/oauth2/code/career"
+            scope: openid
+        provider:
+          career:
+            issuer-uri: http://127.0.0.1:18181/realms/career-local
+            authorization-uri: http://127.0.0.1:18181/realms/career-local/protocol/openid-connect/auth
+            token-uri: http://127.0.0.1:18181/realms/career-local/protocol/openid-connect/token
+            jwk-set-uri: http://127.0.0.1:18181/realms/career-local/protocol/openid-connect/certs
+            user-name-attribute: sub

@@ -28,7 +28,7 @@ M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıy�
 
 **M3.3 — İlan detayı ve kurum rehberi.** /jobs/{id} kaynak atıflarını ve mevcut ilan alanlarını gösterir. Panoya veya filtrelenmiş sonuçlara geri dönülebilir. /sources üzerinde resmi kurumlar ad ve kategoriyle aranır. Doğrulanmamış kariyer kanallarına bağlantı verilmez. Demo başvuruları, canlı kaynaklar ve kişisel işlemler kapalıdır.
 
-**M3.4 — Kalite doğrulaması.** 20 Aralık 2026 tarihinde demo akışları, hata kurtarma, erişilebilirlik, kaynak bağlantıları ve büyük sentetik katalog doğrulandı. [Sonuçlar ve sınırlar](M3_QA.md) kayıt altındadır. M3 demo kapsamı incelemeye hazırdır. Canlı erişim izni verilmedi. M4 ayrı onay bekler.
+**M3.4 — Kalite doğrulaması.** 20 Aralık 2026 tarihinde demo akışları, hata kurtarma, erişilebilirlik, kaynak bağlantıları ve büyük sentetik katalog doğrulandı. [Sonuçlar ve sınırlar](M3_QA.md) kayıt altındadır. M3 demo kapsamı incelemeye hazırdır. Canlı erişim izni verilmedi. M4 kapsamı aşağıda aşamalara ayrılmıştır.
 
 **Aşama hedefi** — Herkese açık API ve Türkçe arayüzü bağla. Resmi kaynak rehberini kategori bazında sun. İzin alınan en az bir canlı API için kaynak atfı, bağlantı, kota kontrolü, izinli saklama ve anonim erişim uygula. İzin yoksa açıkça belirtilmiş demo modu kullan. API örneklerini sözleşme testlerine dönüştür.
 
@@ -36,9 +36,17 @@ M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıy�
 
 ## M4 — Hesap ve takip
 
-Tek OIDC sağlayıcısını seç. Profil, takip, dış ilan URL'siyle manuel kişisel kayıt ve hesap silmeyi ekle. Manuel kayıtlar için belgelenen sahiplik, doğrulama ve silme kurallarını uygula.
+**M4.1 — Kimlik ve hesap temeli.** Yerel Keycloak, Spring Security OIDC, sunucu oturumu, V8 hesap kaydı, giriş ve çıkış, oturum bilgisi, korumalı hesap ucu ve erişilebilir giriş ekranı. [Karar ve güvenlik sınırları](AUTHENTICATION.md). M3 sınırlamaları korunur. Profil, kaydetme, başvuru takibi, hesap silme ve üretim sağlayıcısı bu teslimde yoktur.
 
-**Kabul** — İki test hesabı birbirinin verisini okuyamaz veya değiştiremez. Eksik CSRF belirteci 403 döndürür. Yinelenen PUT tek takip oluşturur. Kapanan ilan takipte kalır. Silinen hesabın oturumu geçersizdir, kişisel satır sayısı sıfırdır. Ortak katalog korunur. Kullanıcı resmi bir dış ilan URL'sini elle ekleyip durumunu güncelleyebilir; başka kullanıcı erişemez. API verisi için izinli olmayan içerik saklanmaz.
+**M4.2 — Kariyer profili.** V9 ile hesap başına kalıcı profil, oturum sahibine özel GET ve PUT, isteğe bağlı 11 alan, çoklu tercihler, doğrulama, değişiklik uyarısı ve vazgeçme. Jooble ve diğer canlı kaynaklar kapalıdır. CV yükleme, yapay zekâ eşleştirmesi, ilan kaydetme ve başvuru takibi kapsam dışındadır.
+
+**M4.3 — Kaydedilen ilanlar.** V10 ile hesap ve ilan ilişkisi, oturuma özel liste ve toplu durum sorgusu, tekrarlanabilir kaydetme ve kaldırma, tarih sıralaması ve sayfalama. Başvuru durumu tutulmaz. Kapanan ilanların kayıtları saklanır ancak içerikleri listede sunulmaz.
+
+**M4.4 — Kişisel başvuru takibi.** V11, manuel ve kayıtlı ilan takibi, altı durum, zamanlı geçmiş, sürüm denetimi, yaklaşan tarihler, kişisel istatistikler, pano ve liste. Kullanıcı işlemleri yalnız takip kaydını değiştirir. Harici başvuru gönderilmez.
+
+**Sonraki aşamalar** — Kullanıcıya açık hesap silme işlemi ayrı onay bekler. M4.4 kapanışında yalnız test hesabının veritabanından kaldırılması, ilişkilerin silinmesi ve oturumun geçersizleşmesi doğrulanır.
+
+**Kabul** — İki test hesabı birbirinin verisini okuyamaz veya değiştiremez. Eksik CSRF belirteci 403 döndürür. Aynı katalog ilanı için yinelenen POST 409 döner ve tek takip kalır. Kapanan ilan takipte kalır. Silinen hesabın oturumu geçersizdir, kişisel satır sayısı sıfırdır. Ortak katalog korunur. Kullanıcı doğrulanmamış bir dış ilan URL'sini elle ekleyip durumunu güncelleyebilir; başka kullanıcı erişemez. API verisi için izinli olmayan içerik saklanmaz.
 
 ## M5 — Eşleşme ve bildirim
 
@@ -58,6 +66,6 @@ Puanlamayı, açıklamaları ve zamanlanmış bildirim taramasını tamamla.
 |---|---|---|
 | Türkiye’ye uygun ilan hacmi ve kullanım hakları | M2 pilot, M6 doğrulama | Jooble öncelikli; Remotive ikinci. İzin yoksa rehber, manuel takip ve etiketli demo sürdürülür |
 | Aynı pozisyonun farklı URL’lerle yayımlanması | M2 | Yanlış birleştirmeyi azaltmak için ayrı göster |
-| OIDC sağlayıcısı ve barındırma maliyeti | M4 öncesi | Tek sağlayıcı, tek sunucu. Kesintisiz hizmet garantisi yok |
+| Üretim OIDC sağlayıcısı ve barındırma maliyeti | Canlı öncesi | Tek sağlayıcı, tek sunucu. Kesintisiz hizmet garantisi yok |
 | Saklama, yedekler, yurt dışı aktarım ve silme | Gerçek kullanıcı verisi alınmadan | Sentetik hesaplarla test et |
 | Bildirim eşiği ve filtre öncelikleri | Pilot sonrası | Kullanıcı geri bildirimiyle yeniden değerlendir |

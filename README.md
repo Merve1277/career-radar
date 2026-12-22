@@ -2,9 +2,11 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M3 demo kapsamı tamamlandı. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
+**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. M4.3 kaydedilen ilanlar tamamlandı. M4.4 kişisel başvuru takibi yerel demo kapsamındadır. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
 
 ## Belgeler
+
+- [Yerel kimlik sağlayıcısı ve oturum güvenliği](docs/AUTHENTICATION.md)
 
 - [M3 kalite raporu ve ekran görüntüleri](docs/M3_QA.md)
 - [Resmi bağlantı kontrolleri](docs/SOURCE_VERIFICATION.md)
@@ -42,7 +44,7 @@ docker compose up --build
 
 [CareerRadar](http://localhost:8080) · [Readiness](http://localhost:8080/actuator/health/readiness) · [Liveness](http://localhost:8080/actuator/health/liveness)
 
-Readiness veritabanı kullanılabilirken HTTP 200, bağlantı yokken HTTP 503 üretir. Flyway başlangıçta bekleyen V1–V7 geçişlerini sırayla uygular. Docker Compose veritabanını named volume ile korur. Durdurmak için docker compose down kullanılır; volume korunur.
+Readiness veritabanı kullanılabilirken HTTP 200, bağlantı yokken HTTP 503 üretir. Flyway başlangıçta bekleyen V1–V8 geçişlerini sırayla uygular. Docker Compose veritabanını named volume ile korur. Durdurmak için docker compose down kullanılır; volume korunur.
 
 ## Kaynak kodla geliştirme
 
@@ -116,9 +118,26 @@ Doğrulama için [İzmir’deki hibrit stajları](http://localhost:8080/jobs?cit
 
 [Kaynak rehberi](http://localhost:8080/sources) demo yüklemesi olmadan da çalışır. Kurum adı ve kategori birlikte filtrelenir. Bağlantılar yalnızca kullanıcı açtığında yeni sekmeye gider. Kurumlar otomatik izlenmez. Rehberdeki sayı kurum sayısıdır. Vite üzerinde aynı yollar 5173 portundadır.
 
+## M4.1 yerel oturum açma
+
+Normal Compose kurulumunda sağlayıcı tanımlı değildir. İlanları ve rehberi giriş yapmadan kullanabilirsiniz. OIDC denemesi için Docker, uygulama için Java 17, Keycloak için ayrıca JDK 21 ve frontend için Node 24 gerekir. Mac dışında betik için JAVA_HOME değerini JDK 21’e ayarlayın. Ücretli hizmet veya bulut hesabı gerekmez.
+
+1. Depo kökünde `docker compose up -d db` ile PostgreSQL’i açın. Ayrı bir terminalde `./dev/oidc/start.sh` çalıştırın. Yalnız bu denemede kullanacağınız en az 12 karakterlik geçici bir parola seçin. Gerçek hesap bilgisi kullanmayın. Betik giriş sırasında parolayı göstermez. Keycloak 127.0.0.1:18181 üzerinde başlayana kadar bekleyin.
+2. İkinci terminalde yerel DB değişkenlerini yukarıdaki gibi yükleyin. Java 17 ile depo kökünden aşağıdaki komutları çalıştırın. 8080 doluysa farklı bir SERVER_PORT kullanıp Vite için BACKEND_URL tanımlayın.
+
+```sh
+export DB_URL="jdbc:postgresql://localhost:$DB_PORT/$DB_NAME"
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local-oidc -Dspring-boot.run.arguments=--spring.config.additional-location=file:../dev/oidc/
+```
+
+3. Üçüncü terminalde frontend dizininden `npm ci` ve `npm run dev` çalıştırın. [Giriş sayfasını](http://127.0.0.1:5173/login) açın. Tarayıcıda 127.0.0.1 kullanın. localhost farklı bir çerez kökenidir. Keycloak’a yönlendirildiğinizde kullanıcı adı olarak `demo`, parola olarak birinci adımda seçtiğiniz değeri kullanın. [Hesabım](http://127.0.0.1:5173/account) ekranından çıkış yapabilirsiniz.
+
+Betik Docker imajından sabitlenmiş dağıtımı geçici dizine çıkarır ve Keycloak’ı yerel JVM’de çalıştırır. Ctrl+C ile durdurun. Yeni başlatmada parola yeniden seçilir. İçe aktarılan yerel kimlik sabittir. Bu kurulum yalnız izole geliştirme veritabanıyla kullanılmalıdır. [Mimari ve testler](docs/AUTHENTICATION.md).
+
 ## Test ve derleme
 
-PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1, M3.2 ve M3.3 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration ve search_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
+PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1, M3.2, M3.3, M4.1, M4.2, M4.3 ve M4.4 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration, search_integration ve identity_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
 
 ## Sürüm tercihleri
 
@@ -129,7 +148,7 @@ PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizin
 - Bricolage Grotesque Variable ve Fraunces Variable 5.3.2, yerel Fontsource paketleri. Radar illüstrasyonu CSS ile oluşturulur.
 - PostgreSQL 17 Alpine; Flyway ve PostgreSQL JDBC sürümleri Spring Boot dependency management tarafından seçilir.
 
-## M3 regresyonu
+## Regresyon
 
 Ayrı test veritabanını yukarıdaki gibi hazırladıktan sonra depo kökünden çalıştırın. DB_URL, DB_USERNAME ve DB_PASSWORD yalnız yerel test ortamından alınır.
 
@@ -145,3 +164,37 @@ Gitleaks ayrı bir yerel araçtır. Tarayıcı akışları, kesinti senaryoları
 ## Gizli bilgiler
 
 Gerçek anahtarlar ve parolalar sadece backend çalışma ortamına aktarılır. .env.example boş parola alanı içerir. VITE_ isimli değişkenlere sır konmaz; bunlar tarayıcıya açılabilir. Gerçek .env, yerel yapılandırmalar ve anahtar dosyaları Git ve Docker build context dışındadır. CI yalnız geçici test veritabanı için kurgusal kimlik bilgisi kullanır. Actuator sadece health uçlarını yayımlar ve bileşen ayrıntısını gizler. Üretim için ayrı roller, TLS ve sır yönetimi canlıya geçiş aşamasında uygulanacaktır.
+
+## M4.2 kariyer profili
+
+Yerel oturum açma adımlarını tamamlayın. Girişten sonra Hesabım → Kariyer profilim bağlantısını açın. /profile sayfasında tüm alanlar isteğe bağlıdır. Beceriler, roller ve sektörler Enter veya Ekle ile eklenir. Kaydet, henüz eklenmemiş metinleri de işler. Vazgeç son kayıtlı değerlere döner. Çıkış yapıp aynı sentetik hesapla yeniden giriş yaptığınızda profil PostgreSQL’den yüklenir.
+
+Yerel deneme için yalnız sentetik bilgi kullanın. Oturum sona erince kaydedilmemiş taslak silinir. Tarayıcının sayfadan ayrılma uyarısı mobil uygulamanın zorla kapatılması gibi durumlarda garanti edilmez. [API sözleşmesi](docs/API_DESIGN.md) ve [oturum sınırları](docs/AUTHENTICATION.md).
+
+### macOS üzerinde çevrimdışı frontend kontrolü
+
+iCloud'un yalnız bulutta tuttuğu bağımlılıklar derlemeyi durdurabilir. `ls -lO` çıktısındaki `dataless` işareti yerel içerik bulunmadığını gösterir. Finder'da yerel tutma seçeneği kullanılabilir. Alternatif olarak npm önbelleği tam ise depo kökünden aşağıdaki komutları çalıştırın. Projeye ve mevcut node_modules dizinine dokunmadan kilitli sürümlerle geçici bir kopyayı doğrular.
+
+```sh
+check_dir="$(mktemp -d /private/tmp/career-check.XXXXXX)" &&
+cp -R frontend/src frontend/index.html frontend/package*.json frontend/tsconfig.json frontend/vite.config.ts "$check_dir/" &&
+(cd "$check_dir" && npm ci --offline --no-audit --no-fund && npm run typecheck && npm test && npm run build)
+```
+
+## M4.3 kaydedilen ilanlar
+
+Yerel OIDC kurulumu ile giriş yapın. Panoda, arama sonuçlarında veya ilanın detayında yer imi simgesini seçin. Kaydedilen ilanlar menüsü /saved-jobs sayfasını açar. Dolu simge kaydı kaldırır. Kayıt başvuru göndermez. Kişisel liste yalnız erişilebilir ve açık demo ilanlarını gösterir. Katalog ve kaynak rehberi oturum olmadan da kullanılabilir.
+
+Liste sayfa başına sekiz kayıt gösterir ve ilk veya son kaydedilene göre sıralanır. İlan detayından geri dönüldüğünde sayfa ve sıralama korunur. Testlerde iki sentetik hesabın yalıtımı, CSRF, yinelenen ve eşzamanlı kayıt, görünürlük ve oturum yenileme denetlenir. Gerçek yerel oturumla boş liste, sayfa geçişi, klavye, hata sonrası tekrar deneme ve çıkıştan sonra kalıcılık ayrıca sınandı.
+
+[Masaüstü](docs/screenshots/m4/saved/saved-1440.png) · [Tablet](docs/screenshots/m4/saved/saved-768.png) · [Mobil](docs/screenshots/m4/saved/saved-390.png)
+
+## M4.4 kişisel başvuru takibi
+
+Yerel OIDC oturumuyla /applications sayfasında Başvurularım → Yeni kayıt yolunu izleyin. Şirket veya kurum ve pozisyon gereklidir. Şehir, HTTPS bağlantısı, son başvuru günü, başvuru tarihi, görüşme tarihi ve notlar isteğe bağlıdır. Testlerde yalnız kurgusal veriler kullanın ve Demo kaydı seçeneğini işaretleyin. Kaydedilen ilanlar → Takibe al seçeneği formu hazırlar. Kaydet seçilene kadar kayıt oluşmaz. Kaydedilen ilanı kaldırmak takibi silmez.
+
+Durum seçimi kişisel kayıt tutar. Başvuru göndermez, başvuru tarihini doldurmaz ve bağlantıya erişmez. Kart başlığı veya düzenleme düğmesi ayrıntıları ve durum geçmişini açar. Silme onay gerektirir. Pano ve liste aynı kayıtları gösterir. Üst istatistikler yalnız kişisel kayıtlardan, pano başlıkları filtrelenen tüm kayıtlardan hesaplanır.
+
+[Kimliği doğrulanmış masaüstü](docs/screenshots/m4/applications/apps-1440.png) · [Tablet](docs/screenshots/m4/applications/apps-768.png) · [Mobil liste](docs/screenshots/m4/applications/applist-390.png) · [Düzenleme](docs/screenshots/m4/applications/appedit-1440.png)
+
+Mevcut backend ve frontend test komutları M4.4 kapsamını da çalıştırır. Çalışan yerel JAR dosyasını yerinde değiştirmeyin. Derleme ve önizleme süreçlerinde farklı dosyalar kullanın.

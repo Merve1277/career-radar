@@ -20,6 +20,10 @@ Arayüz filtreleri URL’de tutar, formları ve yükleniyor, boş, hata durumlar
 
 Her modül kendi tablolarına yazar. Diğer modüller yalnızca açık servisleri çağırır. Web katmanı persistence nesnesi döndürmez. M2.1, M1’de mevcut olan Spring JDBC (JdbcTemplate) ve Flyway ile uygulanır. PostgreSQL upsert, kısıt ve işlem kilitleri nedeniyle bu aşamada ek ORM bağımlılığı eklenmez. Akışlarda ağ çağrısını veritabanı işlemi dışında tut.
 
+## Kimlik sınırı
+
+M4.1 kararında tek OIDC sağlayıcısı ve sunucuda HttpSession kullanıldı. [Kimlik mimarisi](AUTHENTICATION.md) yerel Keycloak kararını, doğrulama zincirini ve üretim öncesi koşulları açıklar. identity modülü issuer ve subject çiftini uygulama UUID’sine dönüştürür. Diğer modüller accounts tablosunu doğrudan okumaz. Katalog, sağlık uçları ve rehber anonim kalır.
+
 ## Kaynak kabulü ve toplama
 
 19 Aralık 2026 kaynak araştırmasında yeniden yayın izni doğrulanmış canlı kaynak bulunmadı. [Kaynak entegrasyon planı](SOURCE_INTEGRATION_PLAN.md) canlı adaptörlerin onay kapısını ve dönüşümlerini tanımlar. Her kaynak varsayılan olarak kapalıdır. Etkinleştirmeden önce API veya feed sahibi, izin kanıtı, izinli alanlar, gösterim ve atıf koşulları, saklama süresi, kota, silme yükümlülüğü ve yeniden inceleme tarihini kaydet. Erişilebilirlik tek başına izin değildir. Süresi dolan veya iptal edilen kaynağı durdur, gösterimden çıkar ve gerektiğinde verisini sil. Oturum çerezi devralma, CAPTCHA aşma veya izinsiz tarama yok.
@@ -83,3 +87,7 @@ Her 15 dakikada bildirimleri açık profiller için son taramadan beri ilk kez y
 - Docker Compose ile TLS vekili, uygulama ve dışarıya kapalı PostgreSQL çalıştır. Sırları çalışma anında ver. Ayrı migration ve sınırlı uygulama rolleri kullan. CI testlerden sonra sürümlü imaj üretir. Dağıtım öncesi yedek al, geriye uyumlu migration uygula, readiness başarısızsa önceki imaja dön.
 - Günlük şifreli yedek ve önerilen 7 günlük döngü için geri yüklemeyi izole ortamda dene. Silinen hesapları geri açmamak için geri yükleme öncesi silme kayıtlarını yeniden uygula. Saklama süreleri onay bekliyor.
 - Yapılandırılmış loglarda requestId veya runId kullan. Hata oranı, gecikme, son başarılı tarama, reddedilen kayıtlar ve bildirim gecikmesini izle. İki tarama aralığı boyunca başarı yoksa uyar. Sağlık uçları sır veya ayrıntılı hata göstermemeli.
+
+## M4.4 takip sınırı
+
+tracking yalnız applications ve application_history verisini yönetir. catalog.SavedOpportunity hesap, kayıtlı ilan ve kaynak görünürlüğünü doğrulayan açık servis sınırıdır. Kayıt oluşturma sırasında ilgili kayıtlı ilan ilişkisi paylaşım kilidiyle okunur. Manuel kayıtlar katalog oluşturmaz. Durum geçmişi veritabanı işlemiyle atomiktir. Harici bağlantı doğrulaması URI ayrıştırmasıyla sınırlıdır. Başvuru iletimi, sayfa indirme veya arka plan taraması yoktur.

@@ -1,20 +1,23 @@
 # PostgreSQL veri modeli
 
-M1 V1 temeli, M2.1 V2/V3 katalog şeması ve M2.2 V4 Jooble istek durumu ve M2.3 V5 lease/çalışma geçmişi ile M3.2 V6 istihdam türü ve M3.3 V7 isteğe bağlı ilan metinleri uygulanmıştır. Hesap, takip ve bildirim tabloları halen mantıksal taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
+M1 V1 temeli, M2.1 V2/V3 katalog şeması ve M2.2 V4 Jooble istek durumu ve M2.3 V5 lease/çalışma geçmişi ile M3.2 V6 istihdam türü ve M3.3 V7 isteğe bağlı ilan metinleri uygulanmıştır. M4.1 V8 accounts tablosunu ekler. M4.2 V9 career_profiles ve M4.3 V10 saved_jobs tablolarını ekler. V11 kişisel takip tablolarını ekler. Bildirim tabloları taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
 
 ## Hesap ve takip
 
 | Tablo | Alanlar ve kısıtlar |
 |---|---|
-| accounts | issuer, subject birlikte benzersiz. E-posta veya parola tutulmaz |
-| profiles | account_id aynı zamanda birincil anahtar. city_code, level, work_mode isteğe bağlı. skills text[] boş başlayabilir. alerts_enabled varsayılan false, alerts_since ve checked_until isteğe bağlı |
-| tracked_jobs | account_id, job_id birlikte benzersiz. status zorunlu |
-| manual_tracked_jobs | account_id, title, company, apply_url, status. Başlık ve bağlantı zorunlu, şirket isteğe bağlı. (account_id, apply_url) benzersiz |
+| accounts | id UUID, issuer VARCHAR(512) ve subject VARCHAR(255) birlikte benzersiz ve zorunlu, created_at TIMESTAMPTZ. E-posta, ad, parola ve sağlayıcı belirteçleri tutulmaz |
+| applications | Hesap sahibine bağlı kişisel fırsat, isteğe bağlı katalog bağlantısı, durum ve sürüm |
+| application_history | Takip kimliği ve sürümüyle benzersiz zaman damgalı durum |
+| saved_jobs | account_id ve job_id birleşik birincil anahtardır. İki UUID sırasıyla accounts.id ve jobs.id alanlarına ON DELETE CASCADE ile bağlıdır. saved_at TIMESTAMPTZ ilk kayıt anıdır. |
+| career_profiles | account_id UUID birincil anahtar ve accounts.id dış anahtarıdır (ON DELETE CASCADE). profile JSONB zorunlu nesne, updated_at timestamptz son kayıt zamanıdır. |
 | notifications | account_id, job_id birlikte benzersiz. score 0–100, read_at boşsa okunmamış |
 
-Hesap 0 veya 1 profile, çok sayıda takip ve bildirime sahiptir. Hesap silinince profiles, tracked_jobs, manual_tracked_jobs ve notifications tablolarında CASCADE uygulanır. Profil silinince tarama durur, takipler ve geçmiş bildirimler kalır. Okunmuş bildirimi tekrar üretme.
+V8 doğrulanmış OIDC kimliğini (issuer, subject) üzerinden tek bir atomik INSERT ON CONFLICT ile eşler. İki sağlayıcıdaki aynı subject farklı hesaplara aittir. Oturum bilgisi veritabanında tutulmaz. Yerel sağlayıcı ile üretim aynı veritabanını paylaşmamalıdır.
 
-Takip durumları SAVED, APPLIED, INTERVIEW, OFFER, REJECTED, WITHDRAWN. Kullanıcı hatasını düzeltebilmesi için durumlar arasında serbest geçiş vardır. İlk kayıt herhangi bir geçerli durumla açılabilir.
+İleri aşama taslağında hesap 0 veya 1 profile, çok sayıda takip ve bildirime sahiptir. Hesap silinince career_profiles, saved_jobs, applications ve ileride notifications tablolarında CASCADE uygulanır. Profil silinince tarama durur, takipler ve geçmiş bildirimler kalır. Okunmuş bildirimi tekrar üretme.
+
+Takip durumları PLANNED, APPLIED, INTERVIEW, OFFER, REJECTED, WITHDRAWN. Kullanıcı hatasını düzeltebilmesi için durumlar arasında serbest geçiş vardır. İlk kayıt herhangi bir geçerli durumla açılabilir.
 
 ## Katalog ve kaynak geçmişi
 
@@ -30,7 +33,7 @@ Bir kaynak çok sayıda tarama ve ilan kaydı üretir. Bir jobs satırı birden 
 
 Gösterim ve filtreleme aynı aktif kaynak satırına dayanır. İlanı ve kaynak satırlarını aynı işlemde güncelle. Son aktif kayıt kaybolduğunda closed_at yaz. Saklama izni biten içeriği ve ilgili anahtarı temizle. Takip varsa yalnızca ilan kimliği ve kapalı durumu kalabilir. Takip veya bildirim varken jobs silinmez. Kaynakları kapatarak devreden çıkar.
 
-Manuel takip satırlarında jobs yabancı anahtarı yoktur; sahiplik account_id ile doğrulanır. Takip durumları ortak enum kullanır. Jooble için V4 jooble_request_state tablosu kaynak başına tek satır tutar. source_id birincil/yabancı anahtar, utc_date aktif UTC günü, request_count 0–80, blocked_until ve access_denied alanlarıdır. Atomik upsert günlük bütçeyi aşamaz. UTC günü ilerlediğinde sayaç sıfırlanır, engel süresi ve erişim reddi korunur. Jooble sonuçları ve API anahtarı bu tabloda veya katalogda saklanmaz. İzinli cache ve takip referansı saklama kuralları sağlayıcı koşullarıyla kesinleşir. Manuel kayıt bağlantısı kullanıcı girdisidir ve sunucu bu URL'yi çağırmaz.
+Manuel kayıtlarda job_id boş kalır, sahiplik account_id ile doğrulanır. Takip durumları ortak enum kullanır. Jooble için V4 jooble_request_state tablosu kaynak başına tek satır tutar. source_id birincil/yabancı anahtar, utc_date aktif UTC günü, request_count 0–80, blocked_until ve access_denied alanlarıdır. Atomik upsert günlük bütçeyi aşamaz. UTC günü ilerlediğinde sayaç sıfırlanır, engel süresi ve erişim reddi korunur. Jooble sonuçları ve API anahtarı bu tabloda veya katalogda saklanmaz. İzinli cache ve takip referansı saklama kuralları sağlayıcı koşullarıyla kesinleşir. Manuel kayıt bağlantısı kullanıcı girdisidir ve sunucu bu URL'yi çağırmaz.
 
 ## M3.2 ilan görünürlüğü ve veri geçişi
 
@@ -49,3 +52,19 @@ V7 listings tablosuna NULL kabul eden description ve requirements metin alanlar�
 - Açık jobs için (first_published_at DESC, id DESC), listings için (job_id, active), kaynaklar için (enabled, next_run_at), takipler için (account_id, updated_at DESC), bildirimler için (account_id, created_at DESC) indeksleriyle başla.
 - İlk arama normalize başlık ve şirket üzerinde parametreli alt dize sorgusudur. Gerçek sorgu planını ölçmeden ek indeks veya arama servisi ekleme.
 - Tarama günlükleri için öneri 30 gün. Son görülen tarama silinirse last_seen_run_id null olur, last_seen_at korunur. Yedekten dönüş için gereken silme kaydının asgari içeriği ve erişim süresi canlı öncesinde kararlaştırılacak.
+
+## M4.2 profil kayıtları
+
+Hesap başına en fazla bir satır vardır. İlk PUT işleminde oluşur. Parametreli INSERT ON CONFLICT ile tüm profil tek transaction içinde yazılır. Eşzamanlı düzenlemede son başarılı yazma geçerlidir. V9 metin uzunlukları, sınıflandırmalar ve dizi boyutları için CHECK kuralları içerir. Öğelerin türü, il kodu, tekilleştirme ve izin verilen alanlar uygulamada doğrulanır. Kimlik bilgileri ve OIDC belirteçleri profil verisine eklenmez.
+
+## M4.3 kişisel ilan kaydı
+
+İlan içeriği kopyalanmaz. V10 yalnız hesap ve katalog ilanı arasındaki bağı ve kayıt zamanını saklar. Hesap ve kayıt tarihi ile ilan kimliği üzerindeki birleşik indeks iki yönde kararlı sıralamayı, job_id indeksi ilan silinince ilişkilerin bulunmasını destekler. INSERT ON CONFLICT DO NOTHING yinelenen isteklerde ilk tarihi korur. Kaldırıp yeniden ekleme yeni tarih oluşturur.
+
+Kapanma ve kaynak izninin değişmesi fiziksel silme değildir. Katalog görünürlük sorgusu liste ve durum yanıtlarına da uygulanır. Aynı ilan tekrar erişilebilir olduğunda önceki kayıt görünür. Hesabın silinmesi katalog ilanını silmez. Başvuru takibi ayrı kapsamdır.
+
+## M4.4 kayıt yaşam döngüsü
+
+V11 applications.account_id alanını accounts.id ile ilişkilendirir. Hesap silinince takipler, takip silinince geçmiş CASCADE ile silinir. Katalog işinin kapanması veya kayıtlardan kaldırılması takibi etkilemez. Fiziksel olarak silinen ilan bağlantısı SET NULL olur. Kaynak demo niteliği korunur. Aynı hesapta aynı katalog job_id veya manuel kayıtta birebir aynı dolu official_url ikinci defa eklenemez.
+
+Her güncellemede sahiplik, kimlik ve version aynı SQL koşulunda denetlenir. İlk sürüm 0'dır. Başarılı düzenleme sürümü bir artırır. İlk durum ve gerçek durum değişiklikleri aynı transaction içinde PostgreSQL tetikleyicisi ile application_history tablosuna yazılır. Not düzenlemesi veya aynı durum tekrarı geçmişi çoğaltmaz. changed_at bir UTC anıdır. deadline, applied_on ve interview_on saat içermeyen kullanıcı tarihleridir. Geçmişte özel notların kopyası tutulmaz.

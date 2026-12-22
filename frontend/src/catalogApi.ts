@@ -55,5 +55,10 @@ export function filterSources(entries: Entry[], query: string, category: string)
 }
 
 export function returnLink(search: string) {
+  const params = new URLSearchParams(search)
+  if (params.get('from') === 'saved') {
+    params.delete('from')
+    return '/saved-jobs' + (params.size ? '?' + params.toString() : '')
+  }
   return search === '?from=dashboard' ? '/dashboard#recent' : '/jobs' + search
 }

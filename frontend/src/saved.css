@@ -1,0 +1,43 @@
+.listing-tools { display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap }
+.bookmark-wrap,.dashboard .bookmark { position:relative; z-index:1 }
+.dashboard .bookmark { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:44px; min-height:44px; padding:0 11px; border:1px solid #c9bedf; border-radius:14px; color:#543c92; background:#fffdf9; font-weight:600; font-size:15px }
+.dashboard .bookmark[data-saved=true] { background:#e9e0ff; color:#5539a6; border-color:#c8b6f7 }
+.dashboard .bookmark:hover { background:#ded1fc }
+.dashboard .bookmark:focus-visible,.saved a:focus-visible,.saved select:focus-visible { outline:3px solid #6543aa; outline-offset:3px }
+.dashboard .bookmark-wrap [role=alert] { position:absolute; right:0; top:100%; padding:10px; width:min(200px,55vw); background:#fff0ed; color:#882c21; border-radius:10px; font-size:14px }
+.dashboard .job-row { padding-right:56px }
+.job-row > :is(.bookmark-wrap,.bookmark) { position:absolute; right:0; top:14px }
+.saved main { max-width:1060px }
+.saved h1 span { color:#cb4934 }
+.saved main > p,.saved-row p,.saved-empty p { color:#615971; margin-top:8px }
+.saved-bar,.saved-pages { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:28px 0 12px }
+.saved-bar strong { font-size:20px; letter-spacing:-.03em }
+.saved-bar label { font-size:14px; font-weight:550 }
+.saved-bar select { margin-left:8px; min-height:44px; border-radius:12px; padding:8px 12px; background:#efeafa; color:#4d367b; font:inherit }
+.saved-row { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:24px; padding:20px 4px; border-top:1px solid #ded8d2 }
+.saved-row:last-child { border-bottom:1px solid #ded8d2 }
+.saved-row:hover { background:#f7f3fc }
+.saved .saved-row h2,.saved .saved-empty h2 { border:0; padding:0; margin:7px 0 0; font-size:22px; line-height:1.2; letter-spacing:-.03em }
+.saved-row p { font-size:15px; margin-top:4px }
+.saved-row .saved-time { font-size:13px; text-align:right; line-height:1.55 }
+.saved-time time { display:block; font-size:15px; font-weight:550; color:var(--plum) }
+.saved-empty { display:grid; justify-items:start; gap:10px; background:#efe9fc; border-radius:20px; margin-top:32px; padding:clamp(20px,4vw,48px) }
+.saved-empty a,.saved-pages a,.saved-empty button { display:inline-flex; gap:10px; align-items:center; min-height:44px; color:#503390; font-weight:650; text-decoration:underline; text-underline-offset:4px }
+.saved-notice:not(:empty) { margin-top:16px; color:#533a89; font-weight:550 }
+@media(max-width:760px) {
+  .listing-top .listing-tools { flex-direction:column-reverse; gap:6px }
+  .saved-row { grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-items:start }
+  .saved-row .bookmark-wrap { grid-column:2; grid-row:1 }
+  .saved-row .saved-time { text-align:left; grid-column:1/-1 }
+  .saved-time time { display:inline; font-size:13px }
+  .saved .saved-row h2 { font-size:20px }
+  .saved-bar select { font-size:16px }
+}
+.saved-row .track-link { display:inline-flex; position:relative; align-items:center; gap:6px; min-height:44px; color:var(--ink); font-weight:620; font-size:15px; width:fit-content }
+.saved-row .track-link:hover { text-decoration:underline }
+@media(min-width:761px) {
+  .saved .saved-row { grid-template-columns:minmax(0,1fr) auto auto auto; gap:16px }
+}
+@media(max-width:760px) {
+  .saved-row .track-link { grid-column:1/-1; grid-row:3 }
+}

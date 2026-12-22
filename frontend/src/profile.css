@@ -1,0 +1,44 @@
+.profile { width:min(940px, 90%); margin:0 auto; padding-block:42px 60px; }
+.profile a { display:inline-flex; align-items:center; gap:8px; color:var(--ink); font-weight:650; text-decoration:underline; text-underline-offset:4px }
+.dashboard .profile h1 { margin:20px 0 8px; font-size:clamp(38px,5vw,66px); line-height:1.08; letter-spacing:-.055em; }
+.profile h1 span { color:#cd492f }
+.profile form > p { color:var(--muted); font-size:17px; margin-bottom:30px }
+.profile section { display:grid; grid-template-columns: 26% minmax(0,1fr); gap:20px; padding:32px 0; border-top:1px solid #d9d3db }
+.dashboard .profile h2 { font-size:23px; line-height:1.16; letter-spacing:-.035em; padding:0; border:0; margin:0 }
+.profile section:nth-child(2) { background:#efe9fc; border:none; padding:28px; margin-inline:-28px; border-radius:22px }
+.profile section:last-child { border:0 }
+.profile-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px }
+.profile-fields .wide { grid-column:1/-1 }
+.profile label,.profile legend { font-size:15px; font-weight:650 }
+.profile small { font-size:13px; font-weight:500; color:#625773; margin-left:6px }
+.profile :is(input:not([type=checkbox]),textarea,select) { display:block; width:100%; min-width:0; margin-top:6px; border:1px solid #93899e; background:#fffefa; border-radius:10px; padding:11px 13px; font:400 16px/1.45 "Bricolage Grotesque Variable",sans-serif; scroll-margin-bottom:140px }
+.profile input::placeholder { color:#70677a }
+.profile .tag-entry { display:flex; align-items:end; gap:8px }
+.profile .tag-entry button { flex:none; white-space:nowrap; background:#e6dcfa; color:#473378; min-height:47px }
+.profile .tags,.profile .choices { display:flex; gap:8px; flex-wrap:wrap }
+.profile .tags:not(:empty),.profile .choices { margin-top:10px }
+.profile .tags button { background:#e5dcf8; color:#412a70; border-radius:24px; min-height:38px; padding:5px 14px; max-width:100%; font-weight:550 }
+.profile .tags span { font-size:20px }
+.profile section:nth-child(2) .tags button { background:#fffdf9 }
+.profile .choices label { display:flex; align-items:center; gap:8px; border:1px solid #998ca5; padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:500 }
+.profile .choices label:has(:checked) { background:#eee7ff; border-color:#7756b2 }
+.profile input[type=checkbox] { accent-color:#543889; width:17px; height:17px }
+.profile footer.active { position:sticky; bottom:0 }
+.profile footer { background:#fcfaf6; border-top:1px solid #d9d3db; display:flex; align-items:center; justify-content:end; gap:8px; padding:16px 0 }
+.profile footer span { margin-right:auto; font-size:15px; color:#584774 }
+.profile footer button[type=submit] { background:var(--plum); color:white; padding-inline:28px; border-radius:32px }
+.profile button:disabled { opacity:.62; cursor:default }
+.profile button:enabled:hover { box-shadow:inset 0 0 0 2px #8664c7 }
+.profile :focus-visible { outline:3px solid #7146b3; outline-offset:3px }
+.profile :is(button,input,select,textarea) { scroll-margin-block:110px 150px }
+@media(max-width:1100px) {
+  .profile section { grid-template-columns:minmax(0,1fr) }
+  .profile section:nth-child(2) { margin-inline:-12px; padding:22px 12px }
+}
+@media(max-width:600px) {
+  .profile { padding:22px 0 30px }
+  .profile-fields { grid-template-columns:minmax(0,1fr) }
+  .profile footer { flex-wrap:wrap; padding:12px 0 }
+  .profile footer span:not(:empty) { width:100% }
+  .profile section { padding-block:24px }
+}
