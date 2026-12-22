@@ -1,3 +1,4 @@
+import { validOrigin } from './dashboardApi'
 import { ExpiredSession } from './identityApi'
 import type { Job } from './jobsApi'
 
@@ -35,6 +36,6 @@ export async function listSaved(page: number, sort: string, signal: AbortSignal)
   const query = new URLSearchParams({ page: String(page), size: '8', sort })
   const data = await (await request('?' + query, { signal })).json()
   if (!Array.isArray(data?.items) || data.items.some((entry: SavedPage['items'][number]) =>
-    !entry?.job?.id || !entry.job.isDemo || !Number.isFinite(Date.parse(entry.savedAt)))) throw new Error('Invalid page')
+    !entry?.job?.id || !validOrigin(entry.job) || !Number.isFinite(Date.parse(entry.savedAt)))) throw new Error('Invalid page')
   return data
 }

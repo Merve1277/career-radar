@@ -57,10 +57,10 @@ class IngestionIntegrationTest {
     }
 
     @Test
-    void registryContains33DisabledResearchSourcesAndTwoVerifiedDemoSources() {
+    void registryContains34DisabledResearchSourcesAndTwoVerifiedDemoSources() {
         var all = sources.findAll();
-        assertThat(all).hasSize(35);
-        assertThat(all.stream().filter(source -> !source.demo()).toList()).hasSize(33)
+        assertThat(all).hasSize(36);
+        assertThat(all.stream().filter(source -> !source.demo()).toList()).hasSize(34)
                 .allSatisfy(source -> assertThat(source.enabled()).isFalse());
         assertThat(all.stream().filter(source -> !source.demo() && source.status() == SourceStatus.MANUAL_ONLY)).hasSize(23);
         assertThat(all.stream().filter(source -> !source.demo() && source.status() == SourceStatus.PERMISSION_REQUIRED)).hasSize(8);

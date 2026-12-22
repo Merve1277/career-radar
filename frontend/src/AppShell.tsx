@@ -64,7 +64,7 @@ export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sourc
 export const cityNames: Record<string, string> = { '06': 'Ankara', '34': 'İstanbul', '35': 'İzmir' }
 export const modes = { HYBRID: 'Hibrit', REMOTE: 'Uzaktan', ONSITE: 'Ofiste' }
 export const levels = { INTERN: 'Staj', NEW_GRAD: 'Yeni mezun', JUNIOR: 'Junior' }
-export const sourceNames: Record<string, string> = { DEMO_JSON: 'Demo JSON', DEMO_FEED: 'Demo Feed' }
+export const sourceNames: Record<string, string> = { JOBICY: 'Jobicy', DEMO_JSON: 'Demo JSON', DEMO_FEED: 'Demo Feed' }
 const date = new Intl.DateTimeFormat('tr-TR', {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul',
 })

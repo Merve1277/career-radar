@@ -58,3 +58,14 @@ it('distinguishes missing jobs and server failures', async () => {
   await expect(readCatalog('jobs/test', signal)).rejects.toBeInstanceOf(MissingJob)
   await expect(readCatalog('jobs/test', signal)).rejects.toThrow('Catalog unavailable')
 })
+
+it('links only to original Jobicy listings for real jobs', () => {
+  const job = { ...detail.job, isDemo: false, sourceCode: 'JOBICY', cityCode: null,
+    title: 'Developer', applyUrl: 'https://jobicy.com/jobs/123-example' }
+  const html = renderToStaticMarkup(<DetailContent detail={{ ...detail, job }} />)
+  expect(html).toContain(job.applyUrl)
+  expect(html).toContain('noopener noreferrer')
+  expect(html).not.toContain('kurgusaldır')
+  job.applyUrl = 'https://jobicy.com.example.invalid/jobs/123-example'
+  expect(renderToStaticMarkup(<DetailContent detail={{ ...detail, job }} />)).not.toContain(job.applyUrl)
+})

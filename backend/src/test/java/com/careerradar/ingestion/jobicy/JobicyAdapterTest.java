@@ -125,4 +125,10 @@ class JobicyAdapterTest {
         assertThatThrownBy(adapter::validateLocations).hasMessage("PILOT_STOPPED");
         server.verify();
     }
+
+    @Test void restrictionsOverrideCountryLabels() {
+        assertThat(classify("Türkiye", "US only")).isEqualTo(Eligibility.UNCONFIRMED);
+        assertThat(classify("Anywhere", "Must be located in Germany")).isEqualTo(Eligibility.UNCONFIRMED);
+        assertThat(classify("EMEA", "Remote")).isEqualTo(Eligibility.UNCONFIRMED);
+    }
 }

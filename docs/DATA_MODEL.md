@@ -1,5 +1,7 @@
 # PostgreSQL veri modeli
 
+> **M5.0.2** — V12 geçişi JOBICY kaynağını zamanlamaya kapalı ekler. listings üzerinde availability, verified_at, eligibility, region, source_levels ve source_types tutulur. Aynı kaynak ve dış kimlikte mevcut job_id korunur. Yalnız ACTIVE ve süresi geçmemiş ilanlar gösterilir. UNKNOWN kapanış sayılmaz. applications için bileşik yabancı anahtar job_id ile demo değerini eşleştirir. Kapanış kişisel geçmişi silmez.
+
 M1 V1 temeli, M2.1 V2/V3 katalog şeması ve M2.2 V4 Jooble istek durumu ve M2.3 V5 lease/çalışma geçmişi ile M3.2 V6 istihdam türü ve M3.3 V7 isteğe bağlı ilan metinleri uygulanmıştır. M4.1 V8 accounts tablosunu ekler. M4.2 V9 career_profiles ve M4.3 V10 saved_jobs tablolarını ekler. V11 kişisel takip tablolarını ekler. Bildirim tabloları taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
 
 ## Hesap ve takip

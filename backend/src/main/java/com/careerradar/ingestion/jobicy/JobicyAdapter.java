@@ -115,14 +115,19 @@ public final class JobicyAdapter implements JobSearchAdapter {
         String geo = normalizer.text(row.jobGeo(), 500);
         String description = PlainText.extract(row.jobDescription());
         if (description.isBlank()) throw new IllegalArgumentException("EMPTY_DESCRIPTION");
-        var regions = Arrays.asList(geo.toLowerCase(Locale.ROOT).split("\\s*,\\s*"));
-        Eligibility eligibility = Eligibility.UNCONFIRMED;
-        if (regions.contains("türkiye") || regions.contains("turkey")) eligibility = Eligibility.TURKIYE;
-        else if (regions.contains("anywhere") && !description.matches(
-                "(?iu).*(based in|located in|reside in|must live|remote only in|location:|work authorization).*"))
-            eligibility = Eligibility.WORLDWIDE;
+        Eligibility eligibility = classify(geo, description);
         return new Entry(new JobSearchHit(job, geo, row.url(), sourceCode(), "Jobicy"),
                 description, List.copyOf(levels), List.copyOf(types), eligibility, Availability.UNKNOWN);
+    }
+
+    static Eligibility classify(String geo, String description) {
+        var regions = Arrays.asList(geo.toLowerCase(Locale.ROOT).split("\\s*,\\s*"));
+        if (description.matches("(?isu).*(based in|located in|reside in|must live|remote only in|location:|work authori[sz]ation|"
+                + "restricted to|must be in|only candidates|eligible countries|only open to|excluding|except |"
+                + "(us|usa|uk|eu|europe|canada|emea|india)[ -]only|not available in).*"))
+            return Eligibility.UNCONFIRMED;
+        if (regions.contains("türkiye") || regions.contains("turkey")) return Eligibility.TURKIYE;
+        return regions.equals(List.of("anywhere")) ? Eligibility.WORLDWIDE : Eligibility.UNCONFIRMED;
     }
 
     Map<Long, Availability> statuses(Collection<Long> ids) {

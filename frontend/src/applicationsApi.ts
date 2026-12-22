@@ -14,7 +14,7 @@ export type Draft = {
 export type Entry = Draft & { id: string, version: number, updatedAt: string }
 export type Board = { items: Entry[], counts: Record<Status, number>, demoCount: number }
 export type Change = { status: Status, changedAt: string }
-export type Seed = { jobId: string, position: string, company: string, cityCode: string | null }
+export type Seed = { demo: boolean, jobId: string, position: string, company: string, cityCode: string | null }
 export const empty: Draft = { company: '', position: '', city: '', officialUrl: '', deadline: '', appliedOn: '',
   interviewOn: '', notes: '', status: 'PLANNED', jobId: null, demo: false }
 

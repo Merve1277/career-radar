@@ -1,5 +1,7 @@
 # M5.0 · Gerçek ilan verisi için hazırlık
 
+> **M5.0.2** — [M5.0.2 yerel katalog doğrulaması](LOCAL_LIVE_CATALOG.md) tamamlandı. Önceki araştırma kararları tarihsel kayıttır.
+
 > [Jobicy yerel pilotu](JOBICY_PILOT.md) tamamlandı. Dört çağrı hakkı tükendi. Aşağıdaki hazırlık kararları pilot öncesine aittir. Yeni istek izni yoktur.
 
 **Karar · 22 Aralık 2026** — Türkiye için ilk kontrollü deneme adayı Jooble TR. Canlı istek bütçesi şu anda **0**. Canlı erişim için onaylanmış dış kaynak sayısı **0**. Bu incelemede dokümantasyon, kullanım koşulları ve kurumların yayın kanalları incelendi. İlan API’leri, RSS içerikleri ve aday işlemleri çağrılmadı. Güncel ilan sayısı, gerçek yanıt biçimi veya Türkiye kapsaması ölçülmedi.

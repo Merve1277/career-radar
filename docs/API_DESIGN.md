@@ -1,5 +1,7 @@
 # HTTP API taslağı
 
+> **M5.0.2** — GET /api/v1/jobs için view=REAL veya DEMO, source=JOBICY, DEMO_JSON veya DEMO_FEED ve eligibility=TURKIYE, WORLDWIDE veya UNCONFIRMED isteğe bağlıdır. local-live varsayılanı REAL, diğer profillerde DEMO. Sayfa liveEnabled döner. Kart ve detayda isDemo, region, eligibility, sourceLevels, sourceTypes, verifiedAt ve gerçek ilan için applyUrl yer alır. Pano realJobs ve demoJobs sayılarını ayrı döner. Takip başlangıcında demo sunucuda kaynaktan türetilir.
+
 Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak GET /actuator/health/readiness ve GET /actuator/health/liveness yollarında sunulur. Readiness veritabanına bağlıdır; yanıt yalnızca status alanını içerir. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [veri modeli](DATA_MODEL.md) ile aynıdır. Türkçe etiketleri arayüz üretir. Tüm kişisel uçlarda hesap oturumdan alınır.
 
 M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano, ilan araması, ilan detayı ve kaynak rehberi uygulanmıştır. M4.1 oturum uçları ile GET /me uygulanmıştır. M4.2 GET ve PUT /me/profile uygulanmıştır. M4.3 /me/saved-jobs uçları uygulanmıştır. M4.4 /me/applications uygulanmıştır. Diğer kişisel uçlar taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.

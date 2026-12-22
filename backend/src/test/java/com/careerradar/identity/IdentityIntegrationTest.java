@@ -43,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "spring.profiles.active=local-live",
         "spring.flyway.default-schema=identity_integration",
         "spring.flyway.schemas=identity_integration",
         "spring.datasource.hikari.connection-init-sql=SET search_path TO identity_integration",
@@ -63,7 +64,7 @@ class IdentityIntegrationTest {
         String token = field(client, "/api/v1/session", "csrfToken");
         assertThat(put(client, token, "{}").statusCode()).isEqualTo(200);
         ingestion.ingest("DEMO_JSON");
-        String job = JSON.readTree(request(client, "/api/v1/jobs", null).body()).get("items").get(0).get("id").asString();
+        String job = JSON.readTree(request(client, "/api/v1/jobs?view=DEMO", null).body()).get("items").get(0).get("id").asString();
         assertThat(client.send(bookmark("PUT", job, token), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(204);
         var record = client.send(tracking("POST", "", token, PLAN), HttpResponse.BodyHandlers.ofString());
         UUID application = UUID.fromString(JSON.readTree(record.body()).get("id").asString());
@@ -310,7 +311,7 @@ class IdentityIntegrationTest {
         login(first, subject, true);
         login(second, UUID.randomUUID().toString(), true);
         String token = field(first, "/api/v1/session", "csrfToken");
-        var jobs = JSON.readTree(request(first, "/api/v1/jobs", null).body()).get("items");
+        var jobs = JSON.readTree(request(first, "/api/v1/jobs?view=DEMO", null).body()).get("items");
         String id = jobs.get(0).get("id").asString();
         String other = jobs.get(1).get("id").asString();
         var handler = HttpResponse.BodyHandlers.discarding();
@@ -424,7 +425,7 @@ class IdentityIntegrationTest {
             assertThat(client.send(invalid, handler).statusCode()).isEqualTo(400);
         }
         ingestion.ingest("DEMO_JSON");
-        String job = JSON.readTree(request(client, "/api/v1/jobs", null).body()).get("items").get(0).get("id").asString();
+        String job = JSON.readTree(request(client, "/api/v1/jobs?view=DEMO", null).body()).get("items").get(0).get("id").asString();
         var create = tracking("POST", "", token, PLAN.replace("}", ",\"jobId\":\"" + job + "\"}"));
         assertThat(client.send(create, handler).statusCode()).isEqualTo(404);
         assertThat(client.send(bookmark("PUT", job, token), handler).statusCode()).isEqualTo(204);
@@ -460,5 +461,44 @@ class IdentityIntegrationTest {
         assertThat(JSON.readTree(saved.body()).get("demo").asBoolean()).isTrue();
         assertThat(client.send(tracking("PUT", path, token, edit), handler).statusCode()).isEqualTo(409);
         assertThat(JSON.readTree(request(client, APPS, null).body()).get("counts").get("PLANNED").asInt()).isZero();
+    }
+
+    @Autowired com.careerradar.catalog.JobicyCatalog live;
+
+    @Test
+    void realJobSurvivesRefreshAndTrackingSurvivesClosure() throws Exception {
+        var first = browser();
+        var second = browser();
+        login(first, UUID.randomUUID().toString(), true);
+        login(second, UUID.randomUUID().toString(), true);
+        var token = field(first, "/api/v1/session", "csrfToken");
+        var job = new com.careerradar.catalog.JobNormalizer().normalizeSearchResult(
+                new com.careerradar.catalog.IncomingJob("123", "Developer", "Synthetic", null, null,
+                        com.careerradar.catalog.WorkMode.REMOTE, java.util.List.of(), null, Instant.now(), null));
+        java.util.function.Consumer<String> update = state -> live.ingest(java.util.List.of(
+                new com.careerradar.catalog.JobicyCatalog.Record(job, "https://jobicy.com/jobs/123-test",
+                    "Türkiye", "Offline fixture", "senior", "contract", "TURKIYE", state)), Instant.now());
+        update.accept("ACTIVE");
+        var path = "/api/v1/jobs?source=JOBICY&eligibility=TURKIYE";
+        var items = JSON.readTree(request(first, path, null).body()).get("items");
+        assertThat(items.size()).isOne();
+        String id = items.get(0).get("id").asString();
+        update.accept("ACTIVE");
+        live.ingest(java.util.List.of(), Instant.now());
+        assertThat(request(first, path, null).body()).contains(id);
+        assertThat(request(first, "/api/v1/jobs?view=DEMO", null).body()).doesNotContain(id);
+        var handler = HttpResponse.BodyHandlers.ofString();
+        assertThat(first.send(bookmark("PUT", id, token), handler).statusCode()).isEqualTo(204);
+        assertThat(request(second, APPS + "/seed/" + id, null).statusCode()).isEqualTo(404);
+        var body = PLAN.replace("}", ",\"demo\":true,\"jobId\":\"" + id + "\"}");
+        var created = first.send(tracking("POST", "", token, body), handler);
+        assertThat(created.statusCode()).isEqualTo(201);
+        assertThat(JSON.readTree(created.body()).get("demo").asBoolean()).isFalse();
+        for (var state : java.util.List.of("UNKNOWN","CLOSED")) {
+            update.accept(state);
+            assertThat(request(first, "/api/v1/jobs/" + id, null).statusCode()).isEqualTo(404);
+            assertThat(request(first, APPS, null).body()).contains(id);
+            assertThat(request(second, APPS, null).body()).doesNotContain(id);
+        }
     }
 }

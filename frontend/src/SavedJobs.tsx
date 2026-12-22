@@ -74,7 +74,7 @@ export default function SavedJobs() {
           <ul>{result.items.map(({job, savedAt}) => {
             const title = job.title.replace(/^Demo — /, '')
             return <li key={job.id} className="saved-row">
-              <div><span className="demo-label">Demo ilanı</span>
+              <div><span className="demo-label">{job.isDemo ? 'Demo ilanı' : 'Jobicy'}</span>
                 <h2><a className="job-link" href={'/jobs/' + job.id + '?from=saved&page=' + page + '&sort=' + sort}>
                   {title}<Icon name="arrow" /></a></h2>
                 <p>{[job.company, job.cityCode && (cityNames[job.cityCode] ?? job.cityCode), job.workMode && modes[job.workMode]].filter(Boolean).join(' · ')}</p>

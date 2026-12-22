@@ -1,5 +1,7 @@
 # CareerRadar
 
+> **M5.0.2** — [M5.0.2 yerel gerçek ilan kataloğu](docs/LOCAL_LIVE_CATALOG.md) yalnız açıkça seçilen geliştirme profilinde çalışır. Varsayılan görünüm demo olarak kalır.
+
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
 **Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. M4.3 kaydedilen ilanlar tamamlandı. M4 birleştirildi. M5.0 [yalıtılmış Jobicy pilotu](docs/JOBICY_PILOT.md) tamamlandı. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.

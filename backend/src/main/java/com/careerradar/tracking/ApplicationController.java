@@ -94,13 +94,13 @@ class ApplicationController {
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public Entry create(@AuthenticationPrincipal UUID account, @RequestBody ApplicationInput body) {
-        if (body.jobId() != null) seed(account, body.jobId());
+        boolean demo = body.jobId() == null ? Boolean.TRUE.equals(body.demo()) : seed(account, body.jobId()).demo();
         UUID id = UUID.randomUUID();
         try {
             jdbc.update("""
                     INSERT INTO applications(company,position_title,city,official_url,deadline,applied_on,interview_on,
                         notes,status,id,account_id,job_id,demo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
-                    """, append(body.values(), id, account, body.jobId(), Boolean.TRUE.equals(body.demo()) || body.jobId() != null));
+                    """, append(body.values(), id, account, body.jobId(), demo));
         } catch (DuplicateKeyException duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }

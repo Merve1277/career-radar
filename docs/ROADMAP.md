@@ -1,5 +1,7 @@
 # Uygulama yol haritası
 
+> **M5.0.2** — [M5.0.2 yerel Jobicy kataloğu](LOCAL_LIVE_CATALOG.md) uygulandı. Genel yayın ve otomatik takip ayrıca onay gerektirir.
+
 Her aşama tek geliştiricinin bağımsız doğrulayabileceği bir teslimdir. Süre tahminleri yerine çıkış ölçütleri kullanılır. İlk aşama kullanıcı onayından sonra başlar.
 
 ## M1 — Tekrarlanabilir geliştirme ortamı

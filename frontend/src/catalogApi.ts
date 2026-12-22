@@ -1,5 +1,5 @@
 import type { Job } from './jobsApi'
-import type { Source } from './dashboardApi'
+import { validOrigin, type Source } from './dashboardApi'
 
 export interface Detail {
   job: Job
@@ -33,7 +33,7 @@ export async function readCatalog(path: string, signal: AbortSignal): Promise<De
     if (!Array.isArray(data) || data.some(entry => !Object.hasOwn(categories, entry.category)
       || typeof entry.name !== 'string' || typeof entry.code !== 'string'
       || (entry.officialUrl !== null && typeof entry.officialUrl !== 'string'))) throw new Error('Invalid directory')
-  } else if (!data?.job?.isDemo || data.job.isDemo !== true || typeof data.job.title !== 'string'
+  } else if (!validOrigin(data?.job) || typeof data.job.title !== 'string'
     || typeof data.job.company !== 'string' || !Array.isArray(data.job.skills)
     || !data.job.skills.every((skill: unknown) => typeof skill === 'string')
     || !Number.isFinite(Date.parse(data.job.firstPublishedAt)) || !Array.isArray(data.sources)

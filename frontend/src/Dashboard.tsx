@@ -10,13 +10,13 @@ function JobRow({ job }: { job: RecentJob }) {
     <div>
       <h3><a className="job-link" href={'/jobs/' + job.id + '?from=dashboard'}>
         {job.title.replace(/^Demo — /, '')}<Icon name="arrow" /></a></h3>
-      <p>{job.company} · {job.cityCode ? cityNames[job.cityCode] ?? job.cityCode : 'Şehir belirtilmemiş'}</p>
-      <p>{job.workMode ? modes[job.workMode] : 'Çalışma biçimi belirtilmemiş'} · {job.level ? levels[job.level] : 'Seviye belirtilmemiş'}</p>
+      <p>{job.company}{job.isDemo && ' · ' + (job.cityCode ? cityNames[job.cityCode] ?? job.cityCode : 'Şehir belirtilmemiş')}</p>
+      <p>{job.workMode ? modes[job.workMode] : 'Çalışma biçimi belirtilmemiş'}{job.level ? ' · ' + levels[job.level] : job.isDemo ? ' · Seviye belirtilmemiş' : ''}</p>
     </div>
     <Bookmark job={job} />
     <div className="attribution">
       <strong>{sourceNames[job.sourceCode] ?? job.sourceCode}</strong>
-      <p>Son görülme <Timestamp value={job.lastSeenAt} /></p>
+      <p>{job.isDemo ? 'Son görülme' : 'Durum kontrolü'} <Timestamp value={job.lastSeenAt} /></p>
     </div>
   </li>
 }
@@ -25,7 +25,7 @@ function SourceRow({ source }: { source: Source }) {
   return <li className="source-row">
     <h3>{sourceNames[source.code] ?? source.name}</h3>
     <span data-available={source.available}>{source.available ? 'İzinli' : 'Kapalı'}</span>
-    <p>{!source.isDemo ? (source.status === 'PERMISSION_REQUIRED' ? 'Canlı erişim için izin gerekiyor.' : 'Canlı erişim kapalı.')
+    <p>{source.code === 'JOBICY' ? <>Yerel katalog · Otomatik izleme kapalı</> : !source.isDemo ? (source.status === 'PERMISSION_REQUIRED' ? 'Canlı erişim için izin gerekiyor.' : 'Canlı erişim kapalı.')
       : !source.available ? 'Katalog erişimi kapalı.' : source.lastSuccessAt ?
         <>Son aktarım <Timestamp value={source.lastSuccessAt} /></> : 'Henüz veri aktarılmadı.'}</p>
   </li>
@@ -34,16 +34,20 @@ function SourceRow({ source }: { source: Source }) {
 export function DashboardContent({ data }: { data: Overview }) {
   return <>
     <div className="metrics"><dl>
-      <div><dt>Açık ilan</dt><dd>{data.openJobs}</dd></div>
-      <div><dt>Staj ilanı</dt><dd>{data.internships}</dd></div>
-      <div><dt>Şehir</dt><dd>{data.cities}</dd></div>
+      {data.liveEnabled ? <>
+        <div><dt>Gerçek ilan</dt><dd>{data.realJobs}</dd></div>
+        <div><dt>Demo ilanı</dt><dd>{data.demoJobs}</dd></div>
+        <div><dt>Gerçek + demo</dt><dd>{data.openJobs}</dd></div>
+      </> : <><div><dt>Demo ilanı</dt><dd>{data.openJobs}</dd></div>
+      <div><dt>Demo stajı</dt><dd>{data.internships}</dd></div>
+      <div><dt>Demo şehirleri</dt><dd>{data.cities}</dd></div></>}
       </dl><div className="scope-art" aria-hidden="true"><i /><i /></div>
     </div>
     <div className="dashboard-columns">
       <section id="recent" tabIndex={-1}>
         <h2>Son ilanlar</h2>
         {data.recentJobs.length ? <Bookmarks jobs={data.recentJobs}><ul>{data.recentJobs.map(job => <JobRow job={job} key={job.id} />)}</ul></Bookmarks>
-          : <p className="notice">Henüz açık demo ilanı yok. Veri aktarıldıktan sonra panoyu yenileyin.</p>}
+          : <p className="notice">{data.liveEnabled ? 'Henüz açık ilan yok.' : 'Henüz açık demo ilanı yok.'} Veri aktarıldıktan sonra panoyu yenileyin.</p>}
       </section>
       <section id="sources" tabIndex={-1}>
         <h2>Kaynaklar</h2>
@@ -82,7 +86,7 @@ export default function Dashboard() {
           <Icon name="refresh" />{state === 'error' ? 'Tekrar dene' : 'Yenile'}
         </button>
       </div>
-      <p className="demo-note"><strong>Demo verileri</strong> İlanlar kurgusaldır. Başvuru yapılamaz.</p>
+      {ready && !state.liveEnabled && <p className="demo-note"><strong>Demo verileri</strong> İlanlar kurgusaldır. Başvuru yapılamaz.</p>}
       <div role="status" className={ready ? 'sr-only' : 'notice'}>
         {ready ? 'Pano güncellendi.' : state === 'loading' ? 'Pano yükleniyor…' : 'Pano yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.'}
       </div>

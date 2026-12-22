@@ -1,5 +1,7 @@
 # Veri toplama işletim kılavuzu
 
+> **M5.0.2** — [M5.0.2 yerel Jobicy işletimi](LOCAL_LIVE_CATALOG.md) ayrı şemada tek seferlik ve zamanlayıcısızdır.
+
 > [Jobicy yerel pilotu](JOBICY_PILOT.md) tamamlandı. Dört çağrı hakkı tükendi. Aşağıdaki hazırlık kararları pilot öncesine aittir. Yeni istek izni yoktur.
 
 > **22 Aralık 2026 · M5.0** — [Güncel izin matrisi ve pilot sınırları](LIVE_SOURCE_READINESS.md) aşağıdaki erken planların önündedir. Canlı istek yetkisi yoktur. İlk pilot için öneri, ayrı onaydan sonra toplam en fazla üç çağrıdır. İki haftalık ölçüm sonraki bir değerlendirmedir.

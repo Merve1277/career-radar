@@ -8,7 +8,11 @@ import java.util.Set;
 import org.springframework.util.MultiValueMap;
 
 record JobFilters(String q, String cityCode, JobLevel level, EmploymentType employmentType,
-                  WorkMode workMode, List<String> skills, Sort sort, int page, int size) {
+                  WorkMode workMode, List<String> skills, Sort sort, int page, int size,
+                  View view, Origin source, Eligibility eligibility) {
+    enum View { REAL, DEMO }
+    enum Origin { JOBICY, DEMO_FEED, DEMO_JSON }
+    enum Eligibility { TURKIYE, WORLDWIDE, UNCONFIRMED }
     enum Sort {
         NEWEST("first_published_at DESC, id DESC"),
         OLDEST("first_published_at ASC, id ASC"),
@@ -22,7 +26,7 @@ record JobFilters(String q, String cityCode, JobLevel level, EmploymentType empl
     }
 
     private static final Set<String> KEYS = Set.of("q", "cityCode", "level", "employmentType",
-            "workMode", "skill", "sort", "page", "size");
+            "workMode", "skill", "sort", "page", "size", "view", "source", "eligibility");
 
     static JobFilters parse(MultiValueMap<String, String> params) {
         params.forEach((key, values) -> {
@@ -47,7 +51,9 @@ record JobFilters(String q, String cityCode, JobLevel level, EmploymentType empl
         return new JobFilters(term, city, optional(JobLevel.class, params.getFirst("level")),
                 optional(EmploymentType.class, params.getFirst("employmentType")),
                 optional(WorkMode.class, params.getFirst("workMode")), skills,
-                params.containsKey("sort") ? Sort.valueOf(params.getFirst("sort")) : Sort.NEWEST, page, size);
+                params.containsKey("sort") ? Sort.valueOf(params.getFirst("sort")) : Sort.NEWEST, page, size,
+                optional(View.class, params.getFirst("view")), optional(Origin.class, params.getFirst("source")),
+                optional(Eligibility.class, params.getFirst("eligibility")));
     }
 
     private static int number(String value, int fallback) {

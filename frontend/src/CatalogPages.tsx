@@ -1,7 +1,7 @@
 import { Bookmark, Bookmarks } from './Bookmark'
 import { useEffect, useState } from 'react'
 import { Icon, Navigation, Timestamp, cityNames, levels, modes, sourceNames } from './AppShell'
-import { employment } from './jobsApi'
+import { employment, regions, rank } from './jobsApi'
 import { categories, filterSources, MissingJob, readCatalog, returnLink, type Detail, type Entry } from './catalogApi'
 import './dashboard.css'
 import './discovery.css'
@@ -32,37 +32,40 @@ const technologies: Record<string, string> = { typescript: 'TypeScript', java: '
 export function DetailContent({ detail }: { detail: Detail }) {
   const { job, sources } = detail
   const facts = [
-    ['Şehir', job.cityCode && (cityNames[job.cityCode] ?? job.cityCode)],
+    job.eligibility ? ['Coğrafi uygunluk', regions[job.eligibility]] : ['Şehir', job.cityCode && (cityNames[job.cityCode] ?? job.cityCode)],
     ['Çalışma biçimi', job.workMode && modes[job.workMode]],
     ['İstihdam türü', job.employmentType && employment[job.employmentType]],
-    ['Deneyim', job.level && levels[job.level]],
+    ['Deneyim', job.level ? levels[job.level] : job.isDemo ? null : rank(job)],
   ]
   return <article>
     <header className="detail-header">
-      <div className="listing-tools"><span className="demo-label">Demo ilanı</span><Bookmark job={job} detail /></div>
+      <div className="listing-tools"><span className="demo-label">{job.isDemo ? 'Demo ilanı' : 'Jobicy'}</span><Bookmark job={job} detail /></div>
       <h1>{job.title.replace(/^Demo — /, '')}</h1>
       <p>{job.company}</p>
       <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Belirtilmemiş'}</dd></div>)}</dl>
     </header>
     <div className="detail-body">
       <div>
-        <section><h2>Teknolojiler</h2>
+        {(job.isDemo || job.skills.length > 0) && <section><h2>Teknolojiler</h2>
           {job.skills.length ? <div className="technologies">{job.skills.map(skill =>
             <span key={skill}>{technologies[skill] ?? skill}</span>)}</div> : <p>Belirtilmemiş</p>}
-        </section>
+        </section>}
         {detail.description?.trim() && <section><h2>İlan açıklaması</h2><p>{detail.description}</p></section>}
         {detail.requirements?.trim() && <section><h2>Gereksinimler</h2><p>{detail.requirements}</p></section>}
         {!detail.description?.trim() && !detail.requirements?.trim() &&
           <p className="notice">Bu ilan için açıklama ve gereksinimler paylaşılmamış.</p>}
-        <p className="demo-warning">Bu ilan kurgusaldır. Başvuru yapılamaz.</p>
+        {job.isDemo && <p className="demo-warning">Bu ilan kurgusaldır. Başvuru yapılamaz.</p>}
       </div>
       <section className="provenance">
         <h2>İlan kaynakları</h2>
+        {!job.isDemo && job.applyUrl && /^https:\/\/jobicy[.]com\/jobs\/[0-9]+-[a-zA-Z0-9_-]+$/.test(job.applyUrl) &&
+          <a className="source-visit" target="_blank" rel="noopener noreferrer" href={job.applyUrl}>Jobicy’de görüntüle ↗</a>}
+        {job.region && <p>Kaynak bölgesi · {job.region}</p>}
         {sources.map(source => <div key={source.code}>
           <strong>{sourceNames[source.code] ?? source.name}</strong>
-          <p>Son görülme <Timestamp value={source.lastSeenAt} /></p>
+          <p>{job.isDemo ? 'Son görülme' : 'Durum kontrolü'} <Timestamp value={source.lastSeenAt} /></p>
         </div>)}
-        <p>Kataloğa eklenme <Timestamp value={job.firstPublishedAt} /></p>
+        <p>{job.isDemo ? 'Kataloğa eklenme' : 'Yayın tarihi'} <Timestamp value={job.firstPublishedAt} /></p>
       </section>
     </div>
   </article>

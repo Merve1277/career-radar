@@ -28,9 +28,9 @@ class SavedJobsController {
             WHERE b.account_id = :account
             """;
     private final NamedParameterJdbcTemplate jdbc;
-    private final SourceRegistry registry;
+    private final LocalCatalog registry;
 
-    SavedJobsController(NamedParameterJdbcTemplate jdbc, SourceRegistry registry) {
+    SavedJobsController(NamedParameterJdbcTemplate jdbc, LocalCatalog registry) {
         this.jdbc = jdbc;
         this.registry = registry;
     }
@@ -40,7 +40,7 @@ class SavedJobsController {
     enum Sort { NEWEST, OLDEST }
 
     private List<String> allowed() {
-        return registry.findAll().stream().filter(VisibleJobs::permits).map(JobSource::code).toList();
+        return registry.allowed();
     }
 
     @GetMapping

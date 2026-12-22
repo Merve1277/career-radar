@@ -97,7 +97,7 @@ export default function Applications() {
           return
         }
         const seed = await applicationRequest<Seed>('/seed/' + encodeURIComponent(job), undefined, signal)
-        if (!controller.signal.aborted && owner.current) setEditor({ draft: { ...empty, demo:true, jobId:seed.jobId, company:seed.company,
+        if (!controller.signal.aborted && owner.current) setEditor({ draft: { ...empty, demo:seed.demo, jobId:seed.jobId, company:seed.company,
           position:seed.position, city:seed.cityCode ? cityNames[seed.cityCode] ?? seed.cityCode : '' }, history:[] })
       }
     }

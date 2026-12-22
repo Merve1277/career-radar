@@ -38,3 +38,10 @@ it.each([new Response(null, { status: 503 }), Response.json({}), Response.json({
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
   await expect(fetchOverview(new AbortController().signal)).rejects.toThrow()
 })
+
+it('separates live and demo counts', () => {
+  const html = renderToStaticMarkup(<DashboardContent data={{ ...empty, liveEnabled:true,
+    realJobs: 3, demoJobs: 5, openJobs: 8 }} />)
+  expect(html).toContain('Gerçek ilan</dt><dd>3')
+  expect(html).toContain('Demo ilanı</dt><dd>5')
+})
