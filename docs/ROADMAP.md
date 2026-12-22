@@ -50,7 +50,7 @@ M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıy�
 
 ## M5.0 — Gerçek iş ilanı verisi entegrasyonu
 
-[Hazırlık, izin matrisi ve ilk pilot](LIVE_SOURCE_READINESS.md). Durum: çevrimdışı hazırlık tamamlandı, canlı erişim onay bekliyor. Jooble TR için en fazla üç sorgu, 30 sonuç, tek UTC günü ve sıfır kalıcı ilan içeriği hedeflenir. Bu aşamada çağrı sayısı sıfırdır. Sağlayıcının alan, gösterim, saklama ve yeniden inceleme şartlarını ayrı kaydet. İzin yoksa demo ile manuel takip çalışmaya devam eder.
+[Hazırlık, izin matrisi ve ilk pilot](LIVE_SOURCE_READINESS.md). [Jobicy pilotu](JOBICY_PILOT.md) tamamlandı. Jooble erişimi onay bekliyor. Jooble TR için en fazla üç sorgu, 30 sonuç, tek UTC günü ve sıfır kalıcı ilan içeriği hedeflenir. Jooble çağrı sayısı sıfırdır. Sağlayıcının alan, gösterim, saklama ve yeniden inceleme şartlarını ayrı kaydet. İzin yoksa demo ile manuel takip çalışmaya devam eder.
 
 **Kabul** — Yenilenmiş anahtarın güvenli sürümü ve iptal teyidi, pilot hakkı, kalıcı üç deneme tavanı, açık kullanıcı onayı, gerçek yanıtta doğrulama, atıf ve kalite raporu gerekir. Kişisel kayıtlarla demo ve canlı ilanları karıştırma. Kamuya gösterim ve arşiv için ayrıca izin gerekir.
 
@@ -82,7 +82,7 @@ Ayrı onay gerekir. M5.0 pilot kararı üretim veya genel kayıt yetkisi vermez.
 
 | Konu | Karar zamanı | Güvenli varsayım |
 |---|---|---|
-| Türkiye’ye uygun ilan hacmi ve kullanım hakları | M5.0 pilot, M6 doğrulama | Jooble öncelikli, işveren izinli Türkiye kanalları sonraki aday. İzin yoksa rehber, manuel takip ve etiketli demo sürdürülür |
+| Türkiye’ye uygun ilan hacmi ve kullanım hakları | M5.0 pilot, M6 doğrulama | Jobicy pilotu sınırlı, işveren izinli Türkiye kanalları sonraki aday. İzin yoksa rehber, manuel takip ve etiketli demo sürdürülür |
 | Aynı pozisyonun farklı URL’lerle yayımlanması | M2 | Yanlış birleştirmeyi azaltmak için ayrı göster |
 | Üretim OIDC sağlayıcısı ve barındırma maliyeti | Canlı öncesi | Tek sağlayıcı, tek sunucu. Kesintisiz hizmet garantisi yok |
 | Saklama, yedekler, yurt dışı aktarım ve silme | Gerçek kullanıcı verisi alınmadan | Sentetik hesaplarla test et |

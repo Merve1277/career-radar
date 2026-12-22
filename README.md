@@ -2,7 +2,7 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. M4.3 kaydedilen ilanlar tamamlandı. M4 birleştirildi. M5.0 çevrimdışı hazırlık aşamasındadır. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
+**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. M4.3 kaydedilen ilanlar tamamlandı. M4 birleştirildi. M5.0 [yalıtılmış Jobicy pilotu](docs/JOBICY_PILOT.md) tamamlandı. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
 
 ## Belgeler
 
@@ -202,3 +202,5 @@ Durum seçimi kişisel kayıt tutar. Başvuru göndermez, başvuru tarihini dold
 [Kimliği doğrulanmış masaüstü](docs/screenshots/m4/applications/apps-1440.png) · [Tablet](docs/screenshots/m4/applications/apps-768.png) · [Mobil liste](docs/screenshots/m4/applications/applist-390.png) · [Düzenleme](docs/screenshots/m4/applications/appedit-1440.png)
 
 Mevcut backend ve frontend test komutları M4.4 kapsamını da çalıştırır. Çalışan yerel JAR dosyasını yerinde değiştirmeyin. Derleme ve önizleme süreçlerinde farklı dosyalar kullanın.
+
+Jobicy için ağsız adaptör ve yerel kayıt testleri backend dizininde `./mvnw -B -Dtest=JobicyAdapterTest test` ile çalışır. Gerçek bir API çağrısı yapmaz.

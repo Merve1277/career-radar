@@ -1,5 +1,7 @@
 # Veri toplama işletim kılavuzu
 
+> [Jobicy yerel pilotu](JOBICY_PILOT.md) tamamlandı. Dört çağrı hakkı tükendi. Aşağıdaki hazırlık kararları pilot öncesine aittir. Yeni istek izni yoktur.
+
 > **22 Aralık 2026 · M5.0** — [Güncel izin matrisi ve pilot sınırları](LIVE_SOURCE_READINESS.md) aşağıdaki erken planların önündedir. Canlı istek yetkisi yoktur. İlk pilot için öneri, ayrı onaydan sonra toplam en fazla üç çağrıdır. İki haftalık ölçüm sonraki bir değerlendirmedir.
 
 M2.3 kapsamı iki yerel sentetik kaynak için zamanlama, PostgreSQL lease, kesinti kurtarma ve sınırlı yeniden denemedir. Jooble ve diğer gerçek kaynaklar kapalıdır. İlan arayüzü ve canlı HTTP akışları bu aşamada yoktur.
