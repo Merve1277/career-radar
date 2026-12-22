@@ -2,7 +2,7 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
+**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. M4.3 kaydedilen ilanlar tamamlandı. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
 
 ## Belgeler
 
@@ -137,7 +137,7 @@ Betik Docker imajından sabitlenmiş dağıtımı geçici dizine çıkarır ve K
 
 ## Test ve derleme
 
-PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1, M3.2, M3.3, M4.1 ve M4.2 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration, search_integration ve identity_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
+PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1, M3.2, M3.3, M4.1, M4.2 ve M4.3 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration, search_integration ve identity_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
 
 ## Sürüm tercihleri
 
@@ -180,3 +180,11 @@ check_dir="$(mktemp -d /private/tmp/career-check.XXXXXX)" &&
 cp -R frontend/src frontend/index.html frontend/package*.json frontend/tsconfig.json frontend/vite.config.ts "$check_dir/" &&
 (cd "$check_dir" && npm ci --offline --no-audit --no-fund && npm run typecheck && npm test && npm run build)
 ```
+
+## M4.3 kaydedilen ilanlar
+
+Yerel OIDC kurulumu ile giriş yapın. Panoda, arama sonuçlarında veya ilanın detayında yer imi simgesini seçin. Kaydedilen ilanlar menüsü /saved-jobs sayfasını açar. Dolu simge kaydı kaldırır. Kayıt başvuru göndermez. Kişisel liste yalnız erişilebilir ve açık demo ilanlarını gösterir. Katalog ve kaynak rehberi oturum olmadan da kullanılabilir.
+
+Liste sayfa başına sekiz kayıt gösterir ve ilk veya son kaydedilene göre sıralanır. İlan detayından geri dönüldüğünde sayfa ve sıralama korunur. Testlerde iki sentetik hesabın yalıtımı, CSRF, yinelenen ve eşzamanlı kayıt, görünürlük ve oturum yenileme denetlenir. Gerçek yerel oturumla boş liste, sayfa geçişi, klavye, hata sonrası tekrar deneme ve çıkıştan sonra kalıcılık ayrıca sınandı.
+
+[Masaüstü](docs/screenshots/m4/saved/saved-1440.png) · [Tablet](docs/screenshots/m4/saved/saved-768.png) · [Mobil](docs/screenshots/m4/saved/saved-390.png)

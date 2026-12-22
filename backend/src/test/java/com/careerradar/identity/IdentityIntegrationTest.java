@@ -257,4 +257,88 @@ class IdentityIntegrationTest {
             assertThat(put(client, token, body).statusCode()).isEqualTo(400);
         }
     }
+
+    private static final String SAVED = "/api/v1/me/saved-jobs";
+    @Autowired com.careerradar.ingestion.IngestionService ingestion;
+
+    private HttpRequest bookmark(String method, String id, String token) {
+        var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + SAVED + "/" + id))
+                .method(method, HttpRequest.BodyPublishers.noBody());
+        if (token != null) builder.header("X-CSRF-TOKEN", token);
+        return builder.build();
+    }
+
+    @Test
+    void savedJobAccessAndBounds() throws Exception {
+        var client = browser();
+        var handler = HttpResponse.BodyHandlers.discarding();
+        String missing = UUID.randomUUID().toString();
+        assertThat(request(client, SAVED, null).statusCode()).isEqualTo(401);
+        String anonymous = field(client, "/api/v1/session", "csrfToken");
+        assertThat(client.send(bookmark("PUT", missing, anonymous), handler).statusCode()).isEqualTo(401);
+        login(client, UUID.randomUUID().toString(), true);
+        String csrf = field(client, "/api/v1/session", "csrfToken");
+        for (String method : new String[]{"PUT", "DELETE"}) {
+            assertThat(client.send(bookmark(method, missing, null), handler).statusCode()).isEqualTo(403);
+        }
+        assertThat(client.send(bookmark("PUT", missing, csrf), handler).statusCode()).isEqualTo(404);
+        assertThat(client.send(bookmark("DELETE", missing, csrf), handler).statusCode()).isEqualTo(204);
+        for (String params : new String[]{"?page=-1", "?size=51", "?size=0", "?sort=OTHER", "?page=bad"}) {
+            assertThat(request(client, SAVED + params, null).statusCode()).isEqualTo(400);
+        }
+    }
+
+    @Test
+    void concurrentBookmarksAreUniqueOrderedAndPrivate() throws Exception {
+        ingestion.ingest("DEMO_JSON");
+        var first = browser();
+        var second = browser();
+        String subject = UUID.randomUUID().toString();
+        login(first, subject, true);
+        login(second, UUID.randomUUID().toString(), true);
+        String token = field(first, "/api/v1/session", "csrfToken");
+        var jobs = JSON.readTree(request(first, "/api/v1/jobs", null).body()).get("items");
+        String id = jobs.get(0).get("id").asString();
+        String other = jobs.get(1).get("id").asString();
+        var handler = HttpResponse.BodyHandlers.discarding();
+        var save = bookmark("PUT", id, token);
+        var requests = java.util.stream.IntStream.range(0, 8)
+                .mapToObj(i -> first.sendAsync(save, handler)).toList();
+        for (var future : requests) assertThat(future.join().statusCode()).isEqualTo(204);
+        var saved = request(first, SAVED, null);
+        assertThat(saved.headers().firstValue("Cache-Control").orElse("")).contains("no-store");
+        var row = JSON.readTree(saved.body()).get("items").get(0);
+        assertThat(first.send(bookmark("PUT", other, token), handler).statusCode()).isEqualTo(204);
+        assertThat(first.send(save, handler).statusCode()).isEqualTo(204);
+        var newest = JSON.readTree(request(first, SAVED + "?size=1", null).body());
+        assertThat(newest.get("totalItems").asInt()).isEqualTo(2);
+        assertThat(newest.get("totalPages").asInt()).isEqualTo(2);
+        assertThat(newest.get("items").get(0).get("job").get("id").asString()).isEqualTo(other);
+        for (String query : new String[]{"?size=1&page=1", "?sort=OLDEST&size=1"}) {
+            assertThat(JSON.readTree(request(first, SAVED + query, null).body()).get("items").get(0)).isEqualTo(row);
+        }
+        String status = SAVED + "/status?ids=" + id + "," + other;
+        assertThat(request(second, status, null).body()).isEqualTo("[]");
+        assertThat(request(second, SAVED, null).body()).doesNotContain(id);
+        var remove = bookmark("DELETE", id, field(second, "/api/v1/session", "csrfToken"));
+        assertThat(second.send(remove, handler).statusCode()).isEqualTo(204);
+        request(first, "/api/v1/auth/logout", token);
+        login(first, subject, true);
+        assertThat(request(first, status, null).body()).contains(id, other);
+        remove = bookmark("DELETE", id, field(first, "/api/v1/session", "csrfToken"));
+        assertThat(first.send(remove, handler).statusCode()).isEqualTo(204);
+        assertThat(first.send(remove, handler).statusCode()).isEqualTo(204);
+        assertThat(request(first, status, null).body()).contains(other).doesNotContain(id);
+        UUID jobId = UUID.fromString(other);
+        jdbc.update("UPDATE jobs SET closed_at = CURRENT_TIMESTAMP WHERE id = ?", jobId);
+        try {
+            assertThat(request(first, status, null).body()).isEqualTo("[]");
+            assertThat(request(first, SAVED, null).body()).doesNotContain(other);
+            var closed = bookmark("PUT", other, field(first, "/api/v1/session", "csrfToken"));
+            assertThat(first.send(closed, handler).statusCode()).isEqualTo(404);
+        } finally {
+            jdbc.update("UPDATE jobs SET closed_at = NULL WHERE id = ?", jobId);
+        }
+        assertThat(request(first, status, null).body()).contains(other);
+    }
 }

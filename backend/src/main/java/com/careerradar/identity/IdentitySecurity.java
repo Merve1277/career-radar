@@ -39,11 +39,14 @@ class IdentitySecurity {
                 .authorizeHttpRequests(r -> r
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/favicon.ico",
-                                "/dashboard", "/jobs", "/jobs/*", "/sources", "/login", "/account", "/profile",
+                                "/dashboard", "/jobs", "/jobs/*", "/sources", "/login", "/account", "/profile", "/saved-jobs",
                                 "/actuator/health/readiness", "/actuator/health/liveness",
                                 "/api/v1/session", "/api/v1/auth/login", "/api/v1/dashboard",
                                 "/api/v1/jobs", "/api/v1/jobs/*", "/api/v1/source-directory",
                                 "/oauth2/authorization/career", "/login/oauth2/code/career").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/me/saved-jobs", "/api/v1/me/saved-jobs/status").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/me/saved-jobs/*").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/me/saved-jobs/*").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/me", "/api/v1/me/profile").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/me/profile").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()

@@ -2,7 +2,7 @@
 
 Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak GET /actuator/health/readiness ve GET /actuator/health/liveness yollarında sunulur. Readiness veritabanına bağlıdır; yanıt yalnızca status alanını içerir. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [veri modeli](DATA_MODEL.md) ile aynıdır. Türkçe etiketleri arayüz üretir. Tüm kişisel uçlarda hesap oturumdan alınır.
 
-M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano, ilan araması, ilan detayı ve kaynak rehberi uygulanmıştır. M4.1 oturum uçları ile GET /me uygulanmıştır. M4.2 GET ve PUT /me/profile uygulanmıştır. Diğer kişisel uçlar taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
+M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano, ilan araması, ilan detayı ve kaynak rehberi uygulanmıştır. M4.1 oturum uçları ile GET /me uygulanmıştır. M4.2 GET ve PUT /me/profile uygulanmıştır. M4.3 /me/saved-jobs uçları uygulanmıştır. Diğer kişisel uçlar taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
 
 ## M3.1 genel bakış (uygulandı)
 
@@ -116,3 +116,16 @@ application/problem+json kullan. Örnek yanıt aşağıdadır.
 ```
 
 400 geçersiz alan, 401 oturum eksik veya yeniden giriş gerekli, 403 CSRF ya da yetki hatası, 404 bulunamayan veya başka üyeye ait nesne, 409 kapanmış ilan, 429 hız sınırı ve Retry-After, 503 geçici hizmet kesintisi. Beklenmeyen hata 500 döner. SQL, istisna ayrıntısı veya sağlayıcı yanıtını istemciye aktarma. Kaynak kesintisinde mevcut katalog erişilebiliyorsa 200 ve güncellik bilgisi döndür.
+
+## M4.3 kaydedilen ilanlar
+
+Tüm uçların öneki /api/v1. Sahiplik yalnız doğrulanmış Spring oturumundan gelir. Kimlik doğrulaması yoksa 401, yazma sırasında X-CSRF-TOKEN yoksa veya geçersizse 403 döner. Yanıtlar tarayıcı önbelleğinde saklanmaz. /saved-jobs HTML kabuğu kişisel veri içermez.
+
+| Uç | Davranış |
+|---|---|
+| GET /me/saved-jobs | page varsayılan 0, aralık 0–100000. size varsayılan 10, aralık 1–50. sort NEWEST (varsayılan) veya OLDEST. Geçersiz değer 400. |
+| GET /me/saved-jobs/status?ids=… | Virgülle ayrılmış 1–50 UUID için kullanıcının kaydettiği görünür ilan kimliklerinin dizisi. |
+| PUT /me/saved-jobs/{id} | Gövde gerektirmez. Yeni ve önceden kaydedilmiş görünür ilan için 204. Bulunmayan veya erişilemeyen ilan için 404. |
+| DELETE /me/saved-jobs/{id} | Yalnız oturum sahibinin kaydını kaldırır. Önceden kaldırılmış veya kaydedilmemiş UUID için de 204. |
+
+Liste yanıtı items, page, size, totalItems, totalPages alanlarından oluşur. Her öğe katalog özeti job ve UTC kayıt zamanı savedAt içerir. Aynı tarihteki kayıtlar job.id ile sıralanır. Toplam ve sayfa aynı veritabanı anlık görüntüsünden okunur. Yalnız görünür ilanlar sayılır. Kaydetme başvuru veya takip işlemi başlatmaz.

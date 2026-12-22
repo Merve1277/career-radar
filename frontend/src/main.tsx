@@ -1,3 +1,4 @@
+import SavedJobs from './SavedJobs'
 import Profile from "./Profile"
 import { AccountPage, Login } from './Identity'
 import { StrictMode } from 'react'
@@ -13,6 +14,7 @@ import './index.css'
 function Page() {
   const path = location.pathname
   if (path === '/login') return <Login />
+  if (path === '/saved-jobs') return <SavedJobs />
   if (path === '/profile') return <Profile />
   if (path === '/account') return <AccountPage />
   if (path === '/dashboard') return <Dashboard />

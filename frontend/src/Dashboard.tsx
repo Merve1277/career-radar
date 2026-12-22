@@ -1,3 +1,4 @@
+import { Bookmark, Bookmarks } from './Bookmark'
 import { useEffect, useState } from 'react'
 import { fetchOverview, type Overview, type RecentJob, type Source } from './dashboardApi'
 import './dashboard.css'
@@ -12,6 +13,7 @@ function JobRow({ job }: { job: RecentJob }) {
       <p>{job.company} · {job.cityCode ? cityNames[job.cityCode] ?? job.cityCode : 'Şehir belirtilmemiş'}</p>
       <p>{job.workMode ? modes[job.workMode] : 'Çalışma biçimi belirtilmemiş'} · {job.level ? levels[job.level] : 'Seviye belirtilmemiş'}</p>
     </div>
+    <Bookmark job={job} />
     <div className="attribution">
       <strong>{sourceNames[job.sourceCode] ?? job.sourceCode}</strong>
       <p>Son görülme <Timestamp value={job.lastSeenAt} /></p>
@@ -40,7 +42,7 @@ export function DashboardContent({ data }: { data: Overview }) {
     <div className="dashboard-columns">
       <section id="recent" tabIndex={-1}>
         <h2>Son ilanlar</h2>
-        {data.recentJobs.length ? <ul>{data.recentJobs.map(job => <JobRow job={job} key={job.id} />)}</ul>
+        {data.recentJobs.length ? <Bookmarks jobs={data.recentJobs}><ul>{data.recentJobs.map(job => <JobRow job={job} key={job.id} />)}</ul></Bookmarks>
           : <p className="notice">Henüz açık demo ilanı yok. Veri aktarıldıktan sonra panoyu yenileyin.</p>}
       </section>
       <section id="sources" tabIndex={-1}>

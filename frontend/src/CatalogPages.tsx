@@ -1,3 +1,4 @@
+import { Bookmark, Bookmarks } from './Bookmark'
 import { useEffect, useState } from 'react'
 import { Icon, Navigation, Timestamp, cityNames, levels, modes, sourceNames } from './AppShell'
 import { employment } from './jobsApi'
@@ -38,7 +39,7 @@ export function DetailContent({ detail }: { detail: Detail }) {
   ]
   return <article>
     <header className="detail-header">
-      <span className="demo-label">Demo ilanı</span>
+      <div className="listing-tools"><span className="demo-label">Demo ilanı</span><Bookmark job={job} detail /></div>
       <h1>{job.title.replace(/^Demo — /, '')}</h1>
       <p>{job.company}</p>
       <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Belirtilmemiş'}</dd></div>)}</dl>
@@ -74,8 +75,8 @@ export function Details({ id }: { id: string }) {
     <a className="skip-link" href="#detail">İçeriğe geç</a>
     <Navigation current="jobs" />
     <main id="detail" tabIndex={-1}>
-      <a className="back-link" href={back}><Icon name="back" />{back === '/dashboard#recent' ? 'Panoya dön' : 'İlanlara dön'}</a>
-      {typeof state === 'object' && !Array.isArray(state) ? <DetailContent detail={state} /> :
+      <a className="back-link" href={back}><Icon name="back" />{back === '/dashboard#recent' ? 'Panoya dön' : back.startsWith('/saved-jobs') ? 'Kaydedilen ilanlara dön' : 'İlanlara dön'}</a>
+      {typeof state === 'object' && !Array.isArray(state) ? <Bookmarks jobs={[state.job]}><DetailContent detail={state} /></Bookmarks> :
         <><h1>İlan detayı</h1>{feedback}</>}
     </main>
   </div>

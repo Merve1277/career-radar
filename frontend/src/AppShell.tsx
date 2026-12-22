@@ -1,3 +1,4 @@
+import { BookmarkIcon } from './Bookmark'
 import { useIdentity } from './useIdentity'
 import { useRef, useState } from 'react'
 
@@ -22,11 +23,14 @@ export function Icon({ name }: { name: keyof typeof paths }) {
     strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
 }
 
-function IdentityLink() {
+function IdentityLink({ current }: { current: string }) {
   const { state } = useIdentity(false)
   const signedIn = typeof state === 'object' && state.session.authenticated
-  return <a href={signedIn ? '/account' : '/login'}>
-    <Icon name="account" />{signedIn ? 'Hesabım' : 'Giriş yap'}</a>
+  return <>
+    {signedIn && <a href="/saved-jobs" aria-current={current === 'saved-jobs' ? 'page' : undefined}>
+      <BookmarkIcon />Kaydedilen ilanlar</a>}
+    <a aria-current={current === 'account' ? 'page' : undefined} href={signedIn ? '/account' : '/login'}>
+    <Icon name="account" />{signedIn ? 'Hesabım' : 'Giriş yap'}</a></>
 }
 
 const sections = [
@@ -35,7 +39,7 @@ const sections = [
   ['sources', 'sources', 'Kaynak rehberi'],
 ] as const
 
-export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sources' | 'account' }) {
+export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sources' | 'account' | 'saved-jobs' }) {
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   return <header className="rail" onKeyDown={event => {
@@ -48,8 +52,7 @@ export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sourc
     <nav id="navigation" aria-label="Uygulama" data-open={open}>
       {sections.map(([path, icon, label]) => <a key={path} href={'/' + path}
         aria-current={current === path ? 'page' : undefined}><Icon name={icon} />{label}</a>)}
-      {current === 'account' ? <a href="/account" aria-current="page"><Icon name="account" />Hesabım</a>
-        : <IdentityLink />}
+      <IdentityLink current={current} />
       <a className="return-home" href="/"><Icon name="back" />Ana sayfa</a>
     </nav>
   </header>

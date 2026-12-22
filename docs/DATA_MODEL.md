@@ -1,12 +1,13 @@
 # PostgreSQL veri modeli
 
-M1 V1 temeli, M2.1 V2/V3 katalog şeması ve M2.2 V4 Jooble istek durumu ve M2.3 V5 lease/çalışma geçmişi ile M3.2 V6 istihdam türü ve M3.3 V7 isteğe bağlı ilan metinleri uygulanmıştır. M4.1 V8 accounts tablosunu ekler. M4.2 V9 career_profiles tablosunu ekler. Takip ve bildirim tabloları taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
+M1 V1 temeli, M2.1 V2/V3 katalog şeması ve M2.2 V4 Jooble istek durumu ve M2.3 V5 lease/çalışma geçmişi ile M3.2 V6 istihdam türü ve M3.3 V7 isteğe bağlı ilan metinleri uygulanmıştır. M4.1 V8 accounts tablosunu ekler. M4.2 V9 career_profiles ve M4.3 V10 saved_jobs tablolarını ekler. Takip ve bildirim tabloları taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
 
 ## Hesap ve takip
 
 | Tablo | Alanlar ve kısıtlar |
 |---|---|
 | accounts | id UUID, issuer VARCHAR(512) ve subject VARCHAR(255) birlikte benzersiz ve zorunlu, created_at TIMESTAMPTZ. E-posta, ad, parola ve sağlayıcı belirteçleri tutulmaz |
+| saved_jobs | account_id ve job_id birleşik birincil anahtardır. İki UUID sırasıyla accounts.id ve jobs.id alanlarına ON DELETE CASCADE ile bağlıdır. saved_at TIMESTAMPTZ ilk kayıt anıdır. |
 | career_profiles | account_id UUID birincil anahtar ve accounts.id dış anahtarıdır (ON DELETE CASCADE). profile JSONB zorunlu nesne, updated_at timestamptz son kayıt zamanıdır. |
 | tracked_jobs | account_id, job_id birlikte benzersiz. status zorunlu |
 | manual_tracked_jobs | account_id, title, company, apply_url, status. Başlık ve bağlantı zorunlu, şirket isteğe bağlı. (account_id, apply_url) benzersiz |
@@ -55,3 +56,9 @@ V7 listings tablosuna NULL kabul eden description ve requirements metin alanlar�
 ## M4.2 profil kayıtları
 
 Hesap başına en fazla bir satır vardır. İlk PUT işleminde oluşur. Parametreli INSERT ON CONFLICT ile tüm profil tek transaction içinde yazılır. Eşzamanlı düzenlemede son başarılı yazma geçerlidir. V9 metin uzunlukları, sınıflandırmalar ve dizi boyutları için CHECK kuralları içerir. Öğelerin türü, il kodu, tekilleştirme ve izin verilen alanlar uygulamada doğrulanır. Kimlik bilgileri ve OIDC belirteçleri profil verisine eklenmez.
+
+## M4.3 kişisel ilan kaydı
+
+İlan içeriği kopyalanmaz. V10 yalnız hesap ve katalog ilanı arasındaki bağı ve kayıt zamanını saklar. Hesap ve kayıt tarihi ile ilan kimliği üzerindeki birleşik indeks iki yönde kararlı sıralamayı, job_id indeksi ilan silinince ilişkilerin bulunmasını destekler. INSERT ON CONFLICT DO NOTHING yinelenen isteklerde ilk tarihi korur. Kaldırıp yeniden ekleme yeni tarih oluşturur.
+
+Kapanma ve kaynak izninin değişmesi fiziksel silme değildir. Katalog görünürlük sorgusu liste ve durum yanıtlarına da uygulanır. Aynı ilan tekrar erişilebilir olduğunda önceki kayıt görünür. Hesabın silinmesi katalog ilanını silmez. Başvuru takibi ayrı kapsamdır.

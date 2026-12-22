@@ -29,7 +29,7 @@ class IdentityController {
         this.enabled = clients.getIfAvailable() != null && clients.getObject().findByRegistrationId("career") != null;
     }
 
-    @GetMapping({"/login", "/account", "/profile"})
+    @GetMapping({"/login", "/account", "/profile", "/saved-jobs"})
     String page() {
         return "forward:/index.html";
     }

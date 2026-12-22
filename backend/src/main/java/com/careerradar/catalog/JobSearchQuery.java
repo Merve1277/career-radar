@@ -90,7 +90,7 @@ class JobSearchQuery {
                 r.getString("requirements"), sources)).stream().findFirst();
     }
 
-    private static Item item(ResultSet r) throws SQLException {
+    static Item item(ResultSet r) throws SQLException {
         return new Item(
                 r.getObject("id", UUID.class), r.getString("title"), r.getString("company"), r.getString("city_code"),
                 value(JobLevel.class, r.getString("level")), value(EmploymentType.class, r.getString("employment_type")),
