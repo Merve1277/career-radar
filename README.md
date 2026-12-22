@@ -6,6 +6,8 @@ Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek 
 
 ## Belgeler
 
+- [Jooble dışındaki kaynaklar ve kullanım koşulları](docs/ALTERNATIVE_JOB_SOURCES.md)
+
 - [M5.0 gerçek kaynak hazırlığı, izin matrisi ve Jooble pilotu](docs/LIVE_SOURCE_READINESS.md)
 
 - [Yerel kimlik sağlayıcısı ve oturum güvenliği](docs/AUTHENTICATION.md)
