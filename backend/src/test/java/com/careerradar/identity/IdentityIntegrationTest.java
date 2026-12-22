@@ -60,7 +60,20 @@ class IdentityIntegrationTest {
         var client = browser();
         login(client, UUID.randomUUID().toString(), true);
         UUID id = UUID.fromString(field(client, "/api/v1/me", "id"));
+        String token = field(client, "/api/v1/session", "csrfToken");
+        assertThat(put(client, token, "{}").statusCode()).isEqualTo(200);
+        ingestion.ingest("DEMO_JSON");
+        String job = JSON.readTree(request(client, "/api/v1/jobs", null).body()).get("items").get(0).get("id").asString();
+        assertThat(client.send(bookmark("PUT", job, token), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(204);
+        var record = client.send(tracking("POST", "", token, PLAN), HttpResponse.BodyHandlers.ofString());
+        UUID application = UUID.fromString(JSON.readTree(record.body()).get("id").asString());
         jdbc.update("DELETE FROM accounts WHERE id = ?", id);
+        for (String table : new String[]{"career_profiles", "saved_jobs", "applications"}) {
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM " + table + " WHERE account_id=?", Integer.class, id)).isZero();
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM application_history WHERE application_id=?",
+                Integer.class, application)).isZero();
+        assertThat(request(client, "/api/v1/jobs/" + job, null).statusCode()).isEqualTo(200);
         assertThat(request(client, "/api/v1/me", null).statusCode()).isEqualTo(401);
         assertThat(request(client, "/api/v1/me/profile", null).statusCode()).isEqualTo(401);
     }
@@ -340,5 +353,112 @@ class IdentityIntegrationTest {
             jdbc.update("UPDATE jobs SET closed_at = NULL WHERE id = ?", jobId);
         }
         assertThat(request(first, status, null).body()).contains(other);
+    }
+
+    private static final String APPS = "/api/v1/me/applications";
+    private static final String PLAN = """
+            {"company":"Synthetic","position":"Developer","status":"PLANNED","notes":"private fixture"}
+            """.strip();
+
+    private HttpRequest tracking(String method, String path, String token, String json) {
+        var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + APPS + path))
+                .header("Content-Type", "application/json").method(method, HttpRequest.BodyPublishers.ofString(json));
+        if (token != null) builder.header("X-CSRF-TOKEN", token);
+        return builder.build();
+    }
+
+    @Test
+    void trackerOwnershipHistoryConcurrencyAndDeletion() throws Exception {
+        var first = browser();
+        var second = browser();
+        var handler = HttpResponse.BodyHandlers.ofString();
+        assertThat(request(first, APPS, null).statusCode()).isEqualTo(401);
+        String subject = UUID.randomUUID().toString();
+        login(first, subject, true);
+        login(second, UUID.randomUUID().toString(), true);
+        String token = field(first, "/api/v1/session", "csrfToken");
+        String other = field(second, "/api/v1/session", "csrfToken");
+        assertThat(first.send(tracking("POST", "", null, PLAN), handler).statusCode()).isEqualTo(403);
+        var created = first.send(tracking("POST", "", token, PLAN), handler);
+        assertThat(created.statusCode()).isEqualTo(201);
+        String path = "/" + JSON.readTree(created.body()).get("id").asString();
+        String edit = PLAN.replace("Developer", "Analyst").replace("}", ",\"version\":0}");
+        assertThat(request(second, APPS, null).body()).doesNotContain("private fixture");
+        assertThat(request(second, APPS + path, null).statusCode()).isEqualTo(404);
+        assertThat(second.send(tracking("PUT", path, other, edit), handler).statusCode()).isEqualTo(404);
+        assertThat(second.send(tracking("DELETE", path + "?version=0", other, ""), handler).statusCode()).isEqualTo(404);
+        var updated = first.send(tracking("PUT", path, token, edit), handler);
+        assertThat(updated.statusCode()).isEqualTo(200);
+        assertThat(updated.body()).contains("Analyst");
+        String transition = "{\"version\":1,\"status\":\"APPLIED\"}";
+        assertThat(second.send(tracking("PATCH", path + "/status", other, transition), handler).statusCode()).isEqualTo(404);
+        var change = tracking("PATCH", path + "/status", token, transition);
+        var a = first.sendAsync(change, handler);
+        var b = first.sendAsync(change, handler);
+        assertThat(java.util.List.of(a.join().statusCode(), b.join().statusCode())).containsExactlyInAnyOrder(200, 409);
+        assertThat(first.send(tracking("DELETE", path + "?version=1", token, ""), handler).statusCode()).isEqualTo(409);
+        request(first, "/api/v1/auth/logout", token);
+        login(first, subject, true);
+        var detail = JSON.readTree(request(first, APPS + path, null).body());
+        assertThat(detail.get("record").path("appliedOn").isNull()).isTrue();
+        assertThat(detail.get("history").size()).isEqualTo(2);
+        assertThat(detail.get("history").get(0).get("status").asString()).isEqualTo("APPLIED");
+        assertThat(detail.get("history").get(1).get("changedAt").asString()).isNotBlank();
+        assertThat(JSON.readTree(request(first, APPS, null).body()).get("counts").get("APPLIED").asInt()).isOne();
+        token = field(first, "/api/v1/session", "csrfToken");
+        assertThat(first.send(tracking("DELETE", path + "?version=2", token, ""), handler).statusCode()).isEqualTo(204);
+        assertThat(request(first, APPS + path, null).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void trackerValidatesDatesLinksAndSavedOwnership() throws Exception {
+        var client = browser();
+        login(client, UUID.randomUUID().toString(), true);
+        String token = field(client, "/api/v1/session", "csrfToken");
+        var handler = HttpResponse.BodyHandlers.ofString();
+        for (String extra : new String[]{"\"deadline\":\"2026-02-30\"", "\"appliedOn\":\"2999-01-01\"",
+                "\"appliedOn\":\"2025-01-02\",\"interviewOn\":\"2025-01-01\"",
+                "\"officialUrl\":\"http://demo.invalid\"", "\"officialUrl\":\"https://user@demo.invalid\"",
+                "\"officialUrl\":\"javascript:void(0)\"", "\"officialUrl\":\"https://127.0.0.1/test\""}) {
+            var invalid = tracking("POST", "", token, PLAN.replace("}", "," + extra + "}"));
+            assertThat(client.send(invalid, handler).statusCode()).isEqualTo(400);
+        }
+        ingestion.ingest("DEMO_JSON");
+        String job = JSON.readTree(request(client, "/api/v1/jobs", null).body()).get("items").get(0).get("id").asString();
+        var create = tracking("POST", "", token, PLAN.replace("}", ",\"jobId\":\"" + job + "\"}"));
+        assertThat(client.send(create, handler).statusCode()).isEqualTo(404);
+        assertThat(client.send(bookmark("PUT", job, token), handler).statusCode()).isEqualTo(204);
+        assertThat(request(client, APPS + "/seed/" + job, null).statusCode()).isEqualTo(200);
+        var saved = client.send(create, handler);
+        assertThat(saved.statusCode()).isEqualTo(201);
+        assertThat(JSON.readTree(saved.body()).get("demo").asBoolean()).isTrue();
+        assertThat(client.send(create, handler).statusCode()).isEqualTo(409);
+        assertThat(JSON.readTree(request(client, APPS, null).body()).get("demoCount").asInt()).isOne();
+    }
+
+    @Test
+    void trackerRejectsInvalidWritesAndNeverConvertsDemoToReal() throws Exception {
+        var client = browser();
+        login(client, UUID.randomUUID().toString(), true);
+        String token = field(client, "/api/v1/session", "csrfToken");
+        var handler = HttpResponse.BodyHandlers.ofString();
+        for (String invalid : new String[]{PLAN.replace("PLANNED", "SAVED"), PLAN.replace("Developer", " "),
+                PLAN.replace("private fixture", "x".repeat(3001))}) {
+            assertThat(client.send(tracking("POST", "", token, invalid), handler).statusCode()).isEqualTo(400);
+        }
+        String fixture = PLAN.replace("}", ",\"demo\":true,\"officialUrl\":\"https://example.invalid/jobs/demo\"}");
+        var post = tracking("POST", "", token, fixture);
+        var response = client.send(post, handler);
+        assertThat(response.statusCode()).isEqualTo(201);
+        assertThat(client.send(post, handler).statusCode()).isEqualTo(409);
+        String path = "/" + JSON.readTree(response.body()).get("id").asString();
+        var edit = PLAN.replace("}", ",\"version\":0,\"demo\":false}");
+        assertThat(client.send(tracking("PUT", path, null, edit), handler).statusCode()).isEqualTo(403);
+        assertThat(client.send(tracking("DELETE", path + "?version=0", null, ""), handler).statusCode()).isEqualTo(403);
+        assertThat(client.send(tracking("PATCH", path + "/status", null, "{}"), handler).statusCode()).isEqualTo(403);
+        var saved = client.send(tracking("PUT", path, token, edit), handler);
+        assertThat(JSON.readTree(saved.body()).get("demo").asBoolean()).isTrue();
+        assertThat(client.send(tracking("PUT", path, token, edit), handler).statusCode()).isEqualTo(409);
+        assertThat(JSON.readTree(request(client, APPS, null).body()).get("counts").get("PLANNED").asInt()).isZero();
     }
 }

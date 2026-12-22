@@ -79,3 +79,7 @@ Her yeni ekran için gerçek veri veya etiketli sentetik fixture ile masaüstü 
 ## M4.1 giriş ve hesap
 
 Giriş ekranı masaüstünde solda Bricolage Grotesque ve Fraunces başlık, sağda lavanta zeminli özgün radar ve kullanıcı işareti kullanır. Mobilde metin ve giriş eylemi görselden önce gelir. Kimlik bilgileri yalnız sağlayıcı ekranına girilir. Pano ve rehber anonim kalır. Ana menü oturum durumuna göre Giriş yap veya Hesabım sunar. Hesap ekranı oluşturma tarihini ve yerel çıkış eylemini gösterir. Oturum bilgileri hatalarda veya süre dolduğunda kaldırılır.
+
+## M4.4 takip arayüzü
+
+Başvurularım panosu geniş ekranda üç, tablette iki sütun kullanır. Mobilde liste ilk görünümdür. Her iki görünümde durum metinli seçim alanıyla değişir. Sürükleme gerekmez. Renklerin yanında durum ve adet belirtilir. Yalnız son başvuru tarihi girilen planlarda yedi günlük yaklaşan süre bilgisi gösterilir. Demo etiketleri kartlarda korunur. Özel notlar kartlara basılmaz. Düzenleme penceresinde formdan çıkış ve silme ayrı onaylara sahiptir.

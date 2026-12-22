@@ -79,6 +79,8 @@ export default function SavedJobs() {
                   {title}<Icon name="arrow" /></a></h2>
                 <p>{[job.company, job.cityCode && (cityNames[job.cityCode] ?? job.cityCode), job.workMode && modes[job.workMode]].filter(Boolean).join(' · ')}</p>
               </div>
+              <a className="track-link" href={'/applications?job=' + job.id}
+                aria-label={'Takibe al · ' + title}>Takibe al <Icon name="arrow" /></a>
               <p className="saved-time">Kaydedildi <Timestamp value={savedAt} /></p>
               <Bookmark job={job} remove={() => remove(job.id, title)} />
             </li>

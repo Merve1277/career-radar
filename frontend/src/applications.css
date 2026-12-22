@@ -1,0 +1,89 @@
+.tracker main { max-width:1540px; padding-inline:clamp(24px,3vw,56px) }
+.tracker-head,.tracker-tools,.tracker-summary,.opportunity-actions,.app-editor header,.app-editor footer { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.tracker-head,.app-editor header,.opportunity-actions { justify-content:space-between }
+.tracker .tracker-head h1 { font-size:clamp(34px,4vw,52px); letter-spacing:-.055em }
+.tracker-head h1 span { color:#d95539 }
+.tracker-head p,.app-editor p,.tracker-empty p { color:var(--muted); margin-top:7px }
+.tracker button.primary { background:var(--plum); border-radius:32px; color:white; padding:12px 22px; font-weight:600 }
+.tracker button.primary:hover { background:#523b81 }
+.tracker :is(button,input,textarea,select,a,summary):focus-visible { outline:3px solid #6748ae; outline-offset:3px }
+.tracker-summary { padding:18px 0; margin:24px 0; border-block:1px solid #ded9d3; font-size:15px; column-gap:24px }
+.tracker-summary strong { font-size:21px; margin-right:4px }
+.tracker-summary span:last-child:not(:nth-child(3)) { margin-left:auto; color:#634f79; font-size:14px }
+.tracker-tools { margin-bottom:22px; gap:10px }
+.tracker :is(select,input:not([type=checkbox]),textarea) { min-width:0; font:inherit; font-size:16px; padding:10px 12px; min-height:44px; border-radius:11px; border:1px solid #9b91a5; background:#fffefb; color:var(--plum) }
+.tracker select { cursor:pointer }
+.tracker-tools label { position:relative; flex:1 1 250px }
+.tracker-tools label svg { position:absolute; top:50%; left:13px; transform:translateY(-50%); color:#655979 }
+.tracker-tools label input[type=search] { width:100%; padding-left:40px }
+.tracker input::placeholder { color:#73697b }
+.tracker-tools [role=group] { display:flex; border-radius:12px; padding:3px; background:#eee9f7 }
+.tracker .tracker-tools button { border:0; padding:8px 12px; gap:7px; font-size:15px; min-height:40px }
+.tracker-tools button[aria-pressed=true] { background:#fffefa; color:#523293; box-shadow:0 1px 4px #46325f24 }
+.tracker-board { display:grid; gap:16px; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start }
+.tracker-board section { --spot:#785bb8; background:#f0ebfc; padding:14px; border-radius:18px; min-height:165px }
+.tracker-board section[data-status=APPLIED] { --spot:#617cad; background:#e9eff8 }
+.tracker-board section[data-status=INTERVIEW] { --spot:#d96445; background:#fceae2 }
+.tracker-board section[data-status=OFFER] { --spot:#5d8145; background:#eaf1de }
+.tracker-board section[data-status=REJECTED] { --spot:#ad586a; background:#f6e9ed }
+.tracker-board section[data-status=WITHDRAWN] { --spot:#776e6a; background:#efece7 }
+.tracker-board section h2,.tracker-empty h2,.tracker .app-editor h2 { padding:0; margin:0; border:none; letter-spacing:-.03em; font-size:22px }
+.tracker-board section h2 { display:flex; align-items:center; gap:9px; margin:0 3px 12px; font-size:19px }
+.tracker-board h2::before { content:''; width:9px; height:9px; background:var(--spot); border-radius:50% }
+.tracker-board h2 span { margin-left:auto; font-size:15px; color:#564d67 }
+.tracker-board section > p { color:#6c6074; text-align:center; margin-top:34px; font-size:14px }
+.opportunity { background:#fffefb; padding:17px; border-radius:13px; border:1px solid #36275319; box-shadow:0 2px 3px #40304806 }
+.opportunity + .opportunity { margin-top:10px }
+.opportunity-copy > div { display:flex; align-items:center; gap:9px; color:#595266; font-size:14px; flex-wrap:wrap }
+.opportunity-copy .demo-label { font-size:12px; flex:none; color:#6c4160; gap:5px }
+.tracker .opportunity h3 button { border:0; border-radius:3px; background:transparent; font-size:20px; text-align:left; padding:5px 0; letter-spacing:-.025em; font-weight:670; line-height:1.17; min-height:36px }
+.opportunity h3 button:hover { text-decoration:underline }
+.opportunity-copy p,.milestones { color:var(--muted); font-size:14px }
+.milestones { display:grid; gap:3px }
+.milestones:not(:empty) { margin-top:10px }
+.milestones [data-urgent=true] { color:#993923; font-weight:600 }
+.opportunity-actions { margin-top:14px; padding-top:10px; border-top:1px solid #e8e3dc; gap:4px; flex-wrap:nowrap }
+.opportunity-actions select { font-size:14px; font-weight:600; padding:7px 10px; color:#4c3869; background:#f4f0fc; border:0; max-width:100% }
+.tracker .opportunity-actions button { justify-content:center; padding:0; border:0; width:44px; color:#58436e }
+.opportunity-actions button:hover,.tracker-tools button:hover { background:#e7dffa }
+.tracker-list .opportunity { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.8fr) auto; align-items:center; gap:14px }
+.tracker-list .opportunity-actions,.tracker-list .milestones { margin:0; padding:0; border:0 }
+.tracker-empty,.tracker-info { padding:24px; border-radius:16px; margin-block:18px; background:#efe9fc }
+.tracker-info { padding:12px 16px }
+.tracker-info a,.tracker-empty a,.tracker-info button { display:inline-flex; align-items:center; gap:8px; color:#55369a; min-height:44px; text-decoration:underline; font-weight:620 }
+.tracker [role=alert],.tracker button.delete { color:#912d22 }
+.app-editor { width:min(690px,94vw); max-height:92dvh; margin:auto; padding:26px; border:0; border-radius:22px; background:#fcfaf6; color:var(--plum); overscroll-behavior:contain }
+.app-editor::backdrop { background:#20183470 }
+.app-editor header button { font-size:25px; padding:0 12px }
+.app-editor fieldset,.date-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:20px 0 }
+.app-editor .full { grid-column:1/-1 }
+.date-fields { grid-template-columns:repeat(3,minmax(0,1fr)); margin:0 }
+.app-editor label { display:grid; gap:5px; font-weight:600; font-size:15px; min-width:0 }
+.app-editor label :is(input,textarea,select) { width:100%; font-weight:400 }
+.app-editor .demo-choice { display:flex; align-items:center; gap:9px; min-height:36px }
+.app-editor input[type=checkbox] { width:18px; height:18px; accent-color:#594190 }
+.app-editor footer { margin-top:20px; justify-content:flex-end; border-top:1px solid #dedad5; padding-top:14px }
+.app-editor .delete { margin-right:auto }
+.app-editor summary { cursor:pointer; font-weight:620; color:var(--ink) }
+.app-editor details li { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:14px; padding-block:10px }
+@media(max-width:1190px) {
+  .tracker-board { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:760px) {
+  .tracker main { padding:24px 16px 60px }
+  .tracker-board,.tracker-list .opportunity { grid-template-columns:minmax(0,1fr) }
+  .tracker-list .opportunity-actions { border-top:1px solid #e8e3dc; padding-top:10px }
+  .tracker-list .milestones:empty { display:none }
+  .tracker-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .tracker-tools label,.tracker-tools [role=group] { grid-column:1/-1 }
+  .tracker-tools [role=group] { width:fit-content }
+  .tracker .tracker-tools > select { font-size:15px }
+  .tracker-head .primary { min-height:44px }
+  .tracker-tools > select { flex:1; max-width:100%; padding-inline:7px }
+  .tracker-summary { gap:8px 16px; margin:18px 0; padding:13px 0 }
+  .tracker-summary span:last-child:not(:nth-child(3)) { margin-left:0 }
+  .app-editor { padding:18px }
+  .app-editor fieldset,.date-fields { grid-template-columns:minmax(0,1fr) }
+  .app-editor footer { gap:4px }
+  .app-editor footer button { padding-inline:10px }
+}

@@ -2,7 +2,7 @@
 
 Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak GET /actuator/health/readiness ve GET /actuator/health/liveness yollarında sunulur. Readiness veritabanına bağlıdır; yanıt yalnızca status alanını içerir. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [veri modeli](DATA_MODEL.md) ile aynıdır. Türkçe etiketleri arayüz üretir. Tüm kişisel uçlarda hesap oturumdan alınır.
 
-M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano, ilan araması, ilan detayı ve kaynak rehberi uygulanmıştır. M4.1 oturum uçları ile GET /me uygulanmıştır. M4.2 GET ve PUT /me/profile uygulanmıştır. M4.3 /me/saved-jobs uçları uygulanmıştır. Diğer kişisel uçlar taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
+M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano, ilan araması, ilan detayı ve kaynak rehberi uygulanmıştır. M4.1 oturum uçları ile GET /me uygulanmıştır. M4.2 GET ve PUT /me/profile uygulanmıştır. M4.3 /me/saved-jobs uçları uygulanmıştır. M4.4 /me/applications uygulanmıştır. Diğer kişisel uçlar taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
 
 ## M3.1 genel bakış (uygulandı)
 
@@ -24,19 +24,12 @@ Herkese açık `GET /api/v1/dashboard` parametre almaz. 200 yanıtı `Cache-Cont
 | GET /jobs/{jobId} | Herkes | 200 job, description, requirements ve sources |
 | GET /source-directory | Herkes | 200 kurum adı, kategori, resmi URL ve durum |
 | GET /live-jobs | Herkes | 200 izinli canlı API arama sonucu |
-| GET /me/manual-tracked-jobs | Üye | 200 kişisel kayıt sayfası |
-| POST /me/manual-tracked-jobs | Üye | 201 manuel kayıt |
-| PUT /me/manual-tracked-jobs/{id} | Üye | 200 güncellenen manuel kayıt |
-| DELETE /me/manual-tracked-jobs/{id} | Üye | 204 kayıt silinir |
 | GET /me/profile | Üye | 200 profil veya boş varsayılanlar |
 | PUT /me/profile | Üye | 200 profilin tamamını değiştirir |
 | DELETE /me/profile (taslak) | Üye | 204 tercihleri kaldırır |
-| GET /me/tracked-jobs | Üye | 200 takip sayfası, isteğe bağlı status filtresi |
-| PUT /me/tracked-jobs/{jobId} | Üye | 201 yeni veya 200 güncel takip |
-| DELETE /me/tracked-jobs/{jobId} | Üye | 204 takipten çıkarır |
 | GET /me/notifications | Üye | 200 bildirim sayfası, isteğe bağlı unread=true |
 | PUT /me/notifications/{id}/read | Üye | 204 ilk okuma zamanını korur |
-| DELETE /me | Üye | 204 yeniden doğrulanmış oturumla hesabı siler |
+| DELETE /me (taslak) | Üye | 204 yeniden doğrulanmış oturumla hesabı siler |
 
 M4.1 için GET /session yanıtındaki maskelenmiş değeri X-CSRF-TOKEN başlığına yazın. Girişten önceki veya başka oturumdaki değer kabul edilmez. POST /auth/logout başarısı 204, eksik veya geçersiz CSRF 403 döndürür. Geçerli CSRF ile anonim çıkış 401 döner. GET /me hesap seçen parametre kabul etmez, kimlik güvenlik bağlamından alınır. Tarayıcıdaki /account sayfası yalnız uygulama kabuğunu sunar. Hesap verisi bu HTML içinde yer almaz.
 
@@ -44,7 +37,6 @@ OIDC dönüşünü Spring Security yönetir. Giriş sonrası yalnızca uygulama 
 
 Canlı sorgu GET /live-jobs?source=JOOBLE&q=java&location=Ankara&page=0 biçiminde tasarlanır; backend sağlayıcının belgelenmiş POST sözleşmesini kullanır. İzinli sonuçlar items, page, size, hasNext içerir; her öğe provider, externalId, title, company, location ve applyUrl taşır. Eksik alan null olur; güncelleme tarihi yayın tarihi olarak verilmez. Gelecekte web katmanı sabit JoobleError kodlarını HTTP problem yanıtına dönüştürecektir. Kota dolunca 429 ve güvenli Retry-After, kaynak kapalı veya erişilemezse 503 planlanır. Kaynak referansı geçici ve izinli alanlarla sınırlıdır. İlan için zorunlu üyelik yoktur.
 
-Manuel takip POST/PUT gövdesinde title, company (isteğe bağlı), applyUrl ve status yer alır. Geçerli HTTPS URL sunucuda doğrulanır; sunucu hedefe istek göndermez. Aynı üye ve URL için yeni POST 409 döndürür. Yanıt id, title, company, applyUrl, status, updatedAt içerir. Diğer hesapların kayıtlarına erişim 404 ile reddedilir.
 
 ## M3.2 ilan arama (uygulandı)
 
@@ -105,7 +97,6 @@ GET ve PUT /api/v1/me/profile yalnız oturum sahibine açıktır. İlk GET boş 
 - skills en çok 30, roles ve industries ayrı ayrı 10 öğe. Her öğe en çok 80 karakterdir. Beceriler katalogdaki küçük harf kuralıyla, roller ve sektörler Türkçe küçük harfle tekilleştirilir.
 - cities en çok 10 adet iki basamaklı il kodu (01–81). employmentTypes için FULL_TIME, PART_TIME, INTERNSHIP ve workModes için REMOTE, HYBRID, ONSITE kullanılır. Her biri en çok üç öğedir. Dizi sınırları tekilleştirmeden önce denetlenir.
 
-PUT /me/tracked-jobs/{jobId} gövdesi `{"status":"APPLIED"}` olur. Aynı isteğin tekrarı yeni satır açmaz. Kapalı ilana yeni takip açılamaz, mevcut takip güncellenebilir.
 
 ## Hatalar
 
@@ -129,3 +120,29 @@ Tüm uçların öneki /api/v1. Sahiplik yalnız doğrulanmış Spring oturumunda
 | DELETE /me/saved-jobs/{id} | Yalnız oturum sahibinin kaydını kaldırır. Önceden kaldırılmış veya kaydedilmemiş UUID için de 204. |
 
 Liste yanıtı items, page, size, totalItems, totalPages alanlarından oluşur. Her öğe katalog özeti job ve UTC kayıt zamanı savedAt içerir. Aynı tarihteki kayıtlar job.id ile sıralanır. Toplam ve sayfa aynı veritabanı anlık görüntüsünden okunur. Yalnız görünür ilanlar sayılır. Kaydetme başvuru veya takip işlemi başlatmaz.
+
+## M4.4 kişisel takip
+
+Manuel fırsatlar ve kaydedilmiş katalog ilanları aynı kayıt biçimini kullanır. Tüm yollar /api/v1/me/applications altında oturum gerektirir. Yazma isteklerinde X-CSRF-TOKEN zorunludur. Hesap ve geçmiş sahipliği sunucu oturumundan belirlenir.
+
+| Yöntem ve alt yol | Sonuç |
+|---|---|
+| GET | 200, updatedAt sırasıyla items, kişisel durum sayıları counts ve demoCount |
+| GET /seed/{jobId} | 200, yalnız hesap sahibinin kaydettiği açık ve izinli ilan için form başlangıç verisi |
+| POST | 201, yeni kayıt. jobId gönderilirse uygunluk yeniden kontrol edilir ve demo zorunlu olur |
+| GET /{id} | 200, record ve en yeni değişiklikten başlayan history |
+| PUT /{id} | 200, tüm düzenlenebilir alanlar ve mevcut version ile güncelleme. Kaynak ve demo niteliği değişmez |
+| PATCH /{id}/status | 200, yalnız status ve version alır. Hiçbir tarih türetilmez |
+| DELETE /{id}?version=0 | 204, geçerli sürümle kayıt ve geçmiş silinir |
+
+POST örneği
+
+```json
+{"company":"Demo Kurum","position":"Yazılım Geliştirici","status":"PLANNED","demo":true,"city":"Ankara","deadline":null,"appliedOn":null,"interviewOn":null,"officialUrl":null,"notes":null}
+```
+
+company 160 ve position 200 karaktere kadar zorunlu metinlerdir. city 80, notes 3000, officialUrl 2048 karakterle sınırlıdır. Bağlantı isteğe bağlıdır. HTTPS, alan adı ve kullanıcı bilgisi içermeme kuralları sunucuda denetlenir. Hedefin resmî veya erişilebilir olduğu doğrulanmaz. Sunucu ve arayüz hedefe otomatik istek göndermez.
+
+Tarihler YYYY-MM-DD biçimindedir. appliedOn İstanbul gününe göre gelecekte olamaz. Her iki tarih girilmişse interviewOn, appliedOn öncesinde olamaz. Durum veya ilan geçerlilik süresi tarih alanlarını doldurmaz. PLANNED, APPLIED, INTERVIEW, OFFER, REJECTED ve WITHDRAWN arasında geçiş serbesttir.
+
+Hatalı alanlar 400, eksik oturum 401, geçersiz CSRF 403, bulunmayan veya başkasına ait kayıt 404, eski sürüm veya yinelenen kayıt 409 döndürür. Çakışmada kaydı yeniden okuyun. Liste bu aşamada sayfalanmaz. Arama ve filtreler tarayıcıda çalışır.

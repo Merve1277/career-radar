@@ -2,7 +2,7 @@
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. M4.3 kaydedilen ilanlar tamamlandı. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
+**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. M4.3 kaydedilen ilanlar tamamlandı. M4.4 kişisel başvuru takibi yerel demo kapsamındadır. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
 
 ## Belgeler
 
@@ -137,7 +137,7 @@ Betik Docker imajından sabitlenmiş dağıtımı geçici dizine çıkarır ve K
 
 ## Test ve derleme
 
-PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1, M3.2, M3.3, M4.1, M4.2 ve M4.3 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration, search_integration ve identity_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
+PostgreSQL çalışırken aynı backend DB ortam değişkenleriyle backend dizininde ./mvnw -B verify çalıştırın. Test için ayrı bir yerel PostgreSQL veritabanı kullanın. Örneğin depo kökünde `docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" careerradar_test'` komutunu bir kez çalıştırın, ardından DB_URL değerini `jdbc:postgresql://localhost:$DB_PORT/careerradar_test` olarak ayarlayın. M2.1, Jooble kota, M2.3, M3.1, M3.2, M3.3, M4.1, M4.2, M4.3 ve M4.4 entegrasyon testleri m2_integration, jooble_integration, scheduling_integration, scheduled_workflow, dashboard_integration, search_integration ve identity_integration adlı ayrı Flyway şemalarında çalışır. Yalnız test kayıtlarını temizlerler. Ürün veya canlı veritabanı üzerinde test çalıştırmayın. Frontend dizininde npm ci, npm run typecheck, npm test ve npm run build komutlarını çalıştırın. GitHub Actions ayrı backend ve frontend işleri çalıştırır; backend testinde geçici PostgreSQL servisi kullanır.
 
 ## Sürüm tercihleri
 
@@ -188,3 +188,13 @@ Yerel OIDC kurulumu ile giriş yapın. Panoda, arama sonuçlarında veya ilanın
 Liste sayfa başına sekiz kayıt gösterir ve ilk veya son kaydedilene göre sıralanır. İlan detayından geri dönüldüğünde sayfa ve sıralama korunur. Testlerde iki sentetik hesabın yalıtımı, CSRF, yinelenen ve eşzamanlı kayıt, görünürlük ve oturum yenileme denetlenir. Gerçek yerel oturumla boş liste, sayfa geçişi, klavye, hata sonrası tekrar deneme ve çıkıştan sonra kalıcılık ayrıca sınandı.
 
 [Masaüstü](docs/screenshots/m4/saved/saved-1440.png) · [Tablet](docs/screenshots/m4/saved/saved-768.png) · [Mobil](docs/screenshots/m4/saved/saved-390.png)
+
+## M4.4 kişisel başvuru takibi
+
+Yerel OIDC oturumuyla /applications sayfasında Başvurularım → Yeni kayıt yolunu izleyin. Şirket veya kurum ve pozisyon gereklidir. Şehir, HTTPS bağlantısı, son başvuru günü, başvuru tarihi, görüşme tarihi ve notlar isteğe bağlıdır. Testlerde yalnız kurgusal veriler kullanın ve Demo kaydı seçeneğini işaretleyin. Kaydedilen ilanlar → Takibe al seçeneği formu hazırlar. Kaydet seçilene kadar kayıt oluşmaz. Kaydedilen ilanı kaldırmak takibi silmez.
+
+Durum seçimi kişisel kayıt tutar. Başvuru göndermez, başvuru tarihini doldurmaz ve bağlantıya erişmez. Kart başlığı veya düzenleme düğmesi ayrıntıları ve durum geçmişini açar. Silme onay gerektirir. Pano ve liste aynı kayıtları gösterir. Üst istatistikler yalnız kişisel kayıtlardan, pano başlıkları filtrelenen tüm kayıtlardan hesaplanır.
+
+[Kimliği doğrulanmış masaüstü](docs/screenshots/m4/applications/apps-1440.png) · [Tablet](docs/screenshots/m4/applications/apps-768.png) · [Mobil liste](docs/screenshots/m4/applications/applist-390.png) · [Düzenleme](docs/screenshots/m4/applications/appedit-1440.png)
+
+Mevcut backend ve frontend test komutları M4.4 kapsamını da çalıştırır. Çalışan yerel JAR dosyasını yerinde değiştirmeyin. Derleme ve önizleme süreçlerinde farklı dosyalar kullanın.

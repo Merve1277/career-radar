@@ -1,3 +1,4 @@
+import Applications from './Applications'
 import SavedJobs from './SavedJobs'
 import Profile from "./Profile"
 import { AccountPage, Login } from './Identity'
@@ -14,6 +15,7 @@ import './index.css'
 function Page() {
   const path = location.pathname
   if (path === '/login') return <Login />
+  if (path === '/applications') return <Applications />
   if (path === '/saved-jobs') return <SavedJobs />
   if (path === '/profile') return <Profile />
   if (path === '/account') return <AccountPage />

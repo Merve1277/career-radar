@@ -94,7 +94,7 @@ export function SourceEntry({ entry }: { entry: Entry }) {
   return <li>
     <div><h3>{entry.name}</h3><p>{statuses[entry.status]}</p></div>
     {linked && entry.officialUrl ? <a href={entry.officialUrl} target="_blank" rel="noopener noreferrer"
-      aria-label={'Resmi sayfa · ' + entry.name + ' (yeni sekmede açılır)'}>Resmi sayfa <Icon name="external" /></a>
+      aria-label={'Kariyer sayfası · ' + entry.name + ' (yeni sekmede açılır)'}>Kariyer sayfası <Icon name="external" /></a>
       : <span>Bağlantı yok</span>}
   </li>
 }
@@ -109,7 +109,7 @@ export function Directory() {
     <Navigation current="sources" />
     <main id="directory" tabIndex={-1}>
       <h1>Kaynak rehberi</h1>
-      <p className="directory-intro">Kurumların resmi sayfalarını yeni sekmede açabilirsiniz. CareerRadar bu sayfaları otomatik takip etmiyor.</p>
+      <p className="directory-intro">Kariyer bağlantılarını yeni sekmede açabilirsiniz. CareerRadar bu sayfaları otomatik takip etmiyor.</p>
       {feedback}
       {Array.isArray(state) && <>
         <div className="directory-tools">

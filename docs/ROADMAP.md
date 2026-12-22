@@ -42,9 +42,11 @@ M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıy�
 
 **M4.3 — Kaydedilen ilanlar.** V10 ile hesap ve ilan ilişkisi, oturuma özel liste ve toplu durum sorgusu, tekrarlanabilir kaydetme ve kaldırma, tarih sıralaması ve sayfalama. Başvuru durumu tutulmaz. Kapanan ilanların kayıtları saklanır ancak içerikleri listede sunulmaz.
 
-**Sonraki aşamalar** — Takip, dış ilan URL'siyle manuel kişisel kayıt ve hesap silmeyi ekle. Manuel kayıtlar için belgelenen sahiplik, doğrulama ve silme kurallarını uygula.
+**M4.4 — Kişisel başvuru takibi.** V11, manuel ve kayıtlı ilan takibi, altı durum, zamanlı geçmiş, sürüm denetimi, yaklaşan tarihler, kişisel istatistikler, pano ve liste. Kullanıcı işlemleri yalnız takip kaydını değiştirir. Harici başvuru gönderilmez.
 
-**Kabul** — İki test hesabı birbirinin verisini okuyamaz veya değiştiremez. Eksik CSRF belirteci 403 döndürür. Yinelenen PUT tek takip oluşturur. Kapanan ilan takipte kalır. Silinen hesabın oturumu geçersizdir, kişisel satır sayısı sıfırdır. Ortak katalog korunur. Kullanıcı resmi bir dış ilan URL'sini elle ekleyip durumunu güncelleyebilir; başka kullanıcı erişemez. API verisi için izinli olmayan içerik saklanmaz.
+**Sonraki aşamalar** — Kullanıcıya açık hesap silme işlemi ayrı onay bekler. M4.4 kapanışında yalnız test hesabının veritabanından kaldırılması, ilişkilerin silinmesi ve oturumun geçersizleşmesi doğrulanır.
+
+**Kabul** — İki test hesabı birbirinin verisini okuyamaz veya değiştiremez. Eksik CSRF belirteci 403 döndürür. Aynı katalog ilanı için yinelenen POST 409 döner ve tek takip kalır. Kapanan ilan takipte kalır. Silinen hesabın oturumu geçersizdir, kişisel satır sayısı sıfırdır. Ortak katalog korunur. Kullanıcı doğrulanmamış bir dış ilan URL'sini elle ekleyip durumunu güncelleyebilir; başka kullanıcı erişemez. API verisi için izinli olmayan içerik saklanmaz.
 
 ## M5 — Eşleşme ve bildirim
 

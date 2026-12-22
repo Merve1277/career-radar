@@ -46,3 +46,14 @@ Chrome ile gerçek yerel sağlayıcıda hatalı parola, giriş, kayıt, sayfa ye
 Önceki tekil /me 500 yanıtına ait tam yığın izi korunmadı. Eski sürecin filtrelenmiş çıktısı nedeni belirlemek için yeterli değildi. PostgreSQL bağlantı kabul etti, incelenen 48 saatlik veritabanı günlüklerinde bağlantı sınırı veya bağlantı kesme belirtisi bulunmadı. Onarlı gruplarda 100 kimliği doğrulanmış okuma başarılı oldu. Çalışan JAR’ın yeniden paketlenmesi de gözlem sırasında gerçekleşmişti. Bu olayın nedeni doğrulanamadı.
 
 Ayrı bir regresyon testi, açık oturumun hesap satırı kaybolduğunda /me için 500 yanıtını yeniden üretti. Artık eksik satırda oturum geçersiz kılınır ve 401 döner. Bağlantı arızaları eksik hesap sayılmaz. Bu senaryonun ilk olayla aynı olduğu kanıtlanmadı.
+
+## M4.4 özel takip kayıtları
+
+/applications yalnız herkese açık arayüz kabuğudur. Liste, ayrıntı, geçmiş ve kayıt değişiklikleri oturum sahibine aittir. İstekle gönderilen hesap kimliği kullanılmaz. Form taslakları ve özel notlar yalnız React belleğindedir, tarayıcı depolamasına yazılmaz. Kalıcı kayıtlar PostgreSQL'dedir. Oturum kaybında ekran temizlenir. Kaydedilmemiş değişiklikler kaybolabilir. Sentetik test kullanıcılarının gerçek kişisel bilgi girmemesi gerekir.
+
+### M4 kapanışında kalan riskler
+
+- /me isteğinde eksik hesabın oturumu kapatılır. İzole PostgreSQL testinde hesap satırı kaldırılınca profil, kayıtlar, başvurular ve geçmiş silinir, ortak ilan korunur. Kullanıcıya açık hesap silme, yeniden kimlik doğrulama ve tüm cihazlardan oturum iptali üretim öncesi ayrı teslimdir.
+- Uygulama belleğindeki oturumlar yeniden başlatmada sonlanır. Üretim kimlik sağlayıcısı, oturum altyapısı, saklama ve silme kuralları, yedek geri yükleme ve özel notlara erişim denetimi ayrıca doğrulanmalıdır. Gerçek kişisel verilerle kullanım onaylanmadı.
+- Başvuru listesi tüm kayıtları ve notları tek istekte getirir. Yük testi, sunucuda sayfalama ve özet yanıtta özel notları hariç tutma üretim öncesinde ele alınmalıdır. Remote WebDriver kapalı Safari ve kurulu olmayan Firefox için tarayıcı uyumluluğu henüz doğrulanmadı.
+- M4.4 yerel işletim kontrolünde Maven bağımlılık listesindeki 108 paket OSV ile, frontend kilit dosyası npm audit ile sorgulandı. O anda bilinen açık dönmedi. Bu sonuçlar sürekli güvenlik izlemesinin yerini tutmaz.

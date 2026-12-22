@@ -87,3 +87,7 @@ Her 15 dakikada bildirimleri açık profiller için son taramadan beri ilk kez y
 - Docker Compose ile TLS vekili, uygulama ve dışarıya kapalı PostgreSQL çalıştır. Sırları çalışma anında ver. Ayrı migration ve sınırlı uygulama rolleri kullan. CI testlerden sonra sürümlü imaj üretir. Dağıtım öncesi yedek al, geriye uyumlu migration uygula, readiness başarısızsa önceki imaja dön.
 - Günlük şifreli yedek ve önerilen 7 günlük döngü için geri yüklemeyi izole ortamda dene. Silinen hesapları geri açmamak için geri yükleme öncesi silme kayıtlarını yeniden uygula. Saklama süreleri onay bekliyor.
 - Yapılandırılmış loglarda requestId veya runId kullan. Hata oranı, gecikme, son başarılı tarama, reddedilen kayıtlar ve bildirim gecikmesini izle. İki tarama aralığı boyunca başarı yoksa uyar. Sağlık uçları sır veya ayrıntılı hata göstermemeli.
+
+## M4.4 takip sınırı
+
+tracking yalnız applications ve application_history verisini yönetir. catalog.SavedOpportunity hesap, kayıtlı ilan ve kaynak görünürlüğünü doğrulayan açık servis sınırıdır. Kayıt oluşturma sırasında ilgili kayıtlı ilan ilişkisi paylaşım kilidiyle okunur. Manuel kayıtlar katalog oluşturmaz. Durum geçmişi veritabanı işlemiyle atomiktir. Harici bağlantı doğrulaması URI ayrıştırmasıyla sınırlıdır. Başvuru iletimi, sayfa indirme veya arka plan taraması yoktur.
