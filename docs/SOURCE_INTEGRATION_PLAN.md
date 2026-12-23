@@ -90,3 +90,5 @@ V3 migration, JOB_SOURCES.md içindeki 33 kaynağı resmi ad, kategori, URL, ara
 - M3: Rehber bağlantıları resmi hedefe gider, demo ilanlarla karışmaz. İzinli ilk API için anonim ilan görüntüleme, kaynak URL ve atıf, kota sınırı ve log maskeleme testi geçer.
 - M4: Kullanıcı dış ilan URL'sini elle kaydeder, başvuru durumunu günceller, başka hesabın kayıtlarına erişemez.
 - M6: Canlı kaynak için izin kaydı, güvenli okuma sözleşme testi, kaynak türüne uygun sorgu veya tam tarama testi ve silme testi, pilot hacim ölçümü; en az iki bağımsız izinli kaynak olmadan çok kaynaklı canlı sürüm iddiası yapılmaz.
+
+M5.2 için [Türkiye kaynak stratejisi ve izin matrisi](TURKIYE_SOURCE_STRATEGY.md) geçerlidir. Adaylar ayrıca onaylanana kadar kapalıdır.

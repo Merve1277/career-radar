@@ -23,7 +23,7 @@ Frontend dizininde `BACKEND_URL=http://127.0.0.1:8185 npm run dev` kullan. Durdu
 ## Sınırlar ve kurtarma
 
 - Varsayılan dönem 360 dakika, izin verilen aralık 60–10080 dakika. UTC gününde 12 istek varsayılan, yapılandırma 3–72. Bir turun tamamına yetecek üç hak olmadan yeni istek yapılmaz. Her deneme HTTP öncesinde PostgreSQL'e yazılır. Aynı veritabanı ve şema içindeki işçiler kotayı ve kilidi paylaşır. Farklı şemalar veya makineler için ortak IP kotası yoktur.
-- Konum sözlüğü, Türkiye filtresiyle tek sayfa (en çok 20 teknoloji ilanı), tek toplu durum sorgusu (en çok 100 kimlik). Doğrulanacak kayıt yoksa son istek atlanır. Jobicy 30 istek/sn/IP sınırına karşı en az 61 saniye ara verilir. Saatin ilk dakikasında yeni tur başlatılmaz. Birden fazla sayfa veya tüm sektörler taranmaz.
+- Konum sözlüğü, Türkiye filtresiyle tek sayfa (en çok 20 teknoloji ilanı), tek toplu durum sorgusu (en çok 100 kimlik). Doğrulanacak kayıt yoksa son istek atlanır. Jobicy 30 istek/sn/IP sınırına karşı en az 61 saniye ara verilir. Saatin ilk dakikasında yeni tur başlatılmaz. Bir turda yalnızca bir sayfa alınır.
 - Sonuçlar ve en uzun süredir kontrol edilmemiş kayıtlar birlikte sorgulanır. Kontrol edilmeyenler korunur. Eksik durum UNKNOWN, açıkça kapalı CLOSED, doğrulanmış ACTIVE olur. 100 kimliğin üzerindeki katalog birden çok tur gerektirir. Durum yanıtı sağlayıcı önbelleğinden gelebilir.
 - Üç dakikalık PostgreSQL kilidi istek başına yenilenir. Ağ beklemesi sırasında işlem açık tutulmaz. Sahiplik, yayın ve geçmiş yazımından önce kontrol edilir. Çöken çalışmanın süresi dolunca bir sonraki taramada FAILED olarak kurtarılır. Aynı turda anlık tekrar yoktur. Geçici hatalarda ilk iki bekleme yaklaşık bir ve iki saattir, sonra normal dönem kullanılır. 429 için Retry-After veya sonraki UTC günü ve normal dönemden daha geç olanı seçilir. 401/403 otomasyonu durdurur. Erişim izni araştırılmadan engeli kaldırma.
 - Pano son başarılı katalog aktarımını ve son turun sayaçlarını gösterir. Güncellik son aktarımın yapılandırılmış dönemden eski olup olmadığıdır. Tek tek ilanların son kontrol zamanı farklı olabilir. Sonraki çalışma zamanı en erken planlanan andır. Dakikalık tarama ve kota bunu geciktirebilir.
@@ -42,3 +42,9 @@ FROM ingestion_runs r JOIN sources s ON s.id=r.source_id
 JOIN ingestion_source_state t ON t.source_id=s.id
 WHERE s.code='JOBICY' ORDER BY r.started_at DESC LIMIT 5;
 ```
+
+## M5.2 kapsamında sınırlı sayfalama
+
+[Jobicy sözleşmesi](https://jobicy.com/jobs-rss-feed) devam anahtarını 24 saatle sınırlar. İlk sayfa varsayılan altı saatlik yerini korur. Türkiye konumu başarılı doğrulama sonrasında aynı süreçte 23 saat önbellekte kalır. Yeniden başlatmada tekrar doğrulanır.
+
+Günün kalan ilk sayfa turları için üçer istek ayrıldıktan sonra üç istek daha varsa beş dakika sonra tek ek tur planlanır. V15 normal tur zamanını jobicy_head_at alanında korur. Devam için yerel üst sınır 30 dakika. UTC gün değişimi, yaklaşan ana tur veya süre aşımında ilk sayfa tercih edilir. Ek tur sonrası engelleme süresine uyulur. Her tur en fazla 20 ilan ve üç istek kullanır. Varsayılan 12 istek/gün, 61 saniye ara ve toplu durum kontrolü değişmez. İkinci sayfa garanti edilmez, üçüncü sayfa okunmaz. Görünmeme kapanış değildir.

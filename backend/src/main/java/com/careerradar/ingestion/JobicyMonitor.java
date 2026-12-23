@@ -60,6 +60,12 @@ class JobicyMonitor {
         var attempts = new AtomicInteger();
         try {
             int previousFailures = failuresSinceSuccess(source.id());
+            String cursor = jdbc.query("""
+                    SELECT jobicy_cursor FROM ingestion_source_state
+                    WHERE source_id=? AND jobicy_cursor_until > clock_timestamp()
+                    AND jobicy_head_at > clock_timestamp() + interval '5 minutes'
+                    AND utc_date = (now() AT TIME ZONE 'UTC')::date
+                    """, (row, index) -> row.getString(1), source.id()).stream().findFirst().orElse(null);
             var result = feed.load(catalog.verificationQueue(), () -> {
                 if (attempts.getAndIncrement() > 0) {
                     try { sleeper.sleep(Duration.ofSeconds(61)); }
@@ -69,7 +75,7 @@ class JobicyMonitor {
                     }
                 }
                 leases.reserveJobicy(lease, budget, previousFailures > 0 && attempts.get() == 1, attempts.get() == 1);
-            });
+            }, cursor);
             Instant checked = Instant.now();
             tx.executeWithoutResult(status -> {
                 leases.fenceJobicy(lease);
@@ -79,6 +85,8 @@ class JobicyMonitor {
                     WHERE id=?
                     """, counts.discovered(), counts.updated(), counts.active(), counts.closed(), counts.unknown(), lease.runId());
                 leases.finish(lease, IngestionStatus.SUCCESS, result.fetched(), result.rows().size(), 0, null, null);
+                if (cursor != null) restoreHead(lease);
+                else scheduleExtraPage(lease, result.nextCursor());
             });
         } catch (RuntimeException failure) {
             var code = failure instanceof IngestionException e ? e.code()
@@ -88,8 +96,39 @@ class JobicyMonitor {
             int failures = failuresSinceSuccess(source.id());
             var retry = retries.canRetry(code, failures)
                     ? Instant.now().plusSeconds(3600L << failures).plus(retries.delay(failures)) : hint;
-            tx.executeWithoutResult(status -> leases.finish(lease, IngestionStatus.FAILED, 0, 0, 0, code, retry));
+            tx.executeWithoutResult(status -> {
+                leases.finish(lease, IngestionStatus.FAILED, 0, 0, 0, code, retry);
+                restoreHead(lease);
+            });
         }
+    }
+
+    // An optional page must never consume a slot reserved for a fresh search.
+    static boolean hasRoom(Instant now, int minutes, int remaining) {
+        var utc = now.atOffset(ZoneOffset.UTC);
+        long secondsLeft = 86400 - utc.toLocalTime().toSecondOfDay();
+        return secondsLeft > 600 && remaining >= 3 * (1 + (secondsLeft - 1) / (minutes * 60L));
+    }
+
+    private void scheduleExtraPage(IngestionLease lease, String next) {
+        int used = jdbc.queryForObject("SELECT attempt_count FROM ingestion_source_state WHERE source_id=?",
+                Integer.class, lease.sourceId());
+        boolean extra = next != null && hasRoom(Instant.now(), minutes, budget - used);
+        jdbc.update("""
+            UPDATE ingestion_source_state SET jobicy_cursor=?, jobicy_cursor_until=CASE WHEN ?
+                THEN least(clock_timestamp()+interval '30 minutes', date_trunc('day',now(),'UTC')+interval '23 hours 55 minutes') END,
+                jobicy_head_at=CASE WHEN ? THEN next_run_at END,
+                next_run_at=CASE WHEN ? THEN clock_timestamp()+interval '5 minutes' ELSE next_run_at END
+            WHERE source_id=?
+            """, extra ? next : null, extra, extra, extra, lease.sourceId());
+    }
+
+    private void restoreHead(IngestionLease lease) {
+        jdbc.update("""
+            UPDATE ingestion_source_state SET next_run_at=greatest(jobicy_head_at,blocked_until),
+                jobicy_head_at=NULL,jobicy_cursor=NULL,jobicy_cursor_until=NULL
+            WHERE source_id=? AND jobicy_head_at IS NOT NULL
+            """, lease.sourceId());
     }
 
     private int failuresSinceSuccess(java.util.UUID id) {

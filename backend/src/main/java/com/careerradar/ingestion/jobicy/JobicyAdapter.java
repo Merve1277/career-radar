@@ -23,7 +23,7 @@ public final class JobicyAdapter implements JobSearchAdapter {
     record Listing(long id, String url, String jobTitle, String companyName, String jobGeo,
                    List<String> jobLevelSlugs, List<String> jobTypeSlugs, String jobDescription,
                    Instant pubDate, Instant expiryDate) {}
-    record Feed(boolean success, int jobCount, List<Listing> jobs) {}
+    record Feed(boolean success, int jobCount, List<Listing> jobs, String nextCursor, Boolean hasMore) {}
     record State(long id, String status) {}
     record States(boolean success, List<State> jobs) {}
     enum Availability { ACTIVE, CLOSED, UNKNOWN }
@@ -34,7 +34,7 @@ public final class JobicyAdapter implements JobSearchAdapter {
             return new Entry(hit, description, levels, types, eligibility, status);
         }
     }
-    record Batch(int retrieved, int invalid, List<Entry> entries) {}
+    record Batch(int retrieved, int invalid, List<Entry> entries, String nextCursor) {}
 
     JobicyAdapter(RestClient client, JobNormalizer normalizer) {
         this(client, normalizer, new PilotBudget(System::nanoTime));
@@ -59,6 +59,10 @@ public final class JobicyAdapter implements JobSearchAdapter {
                 }).body(type));
     }
 
+    void reuseValidatedTurkey() {
+        validated = true;
+    }
+
     void validateLocations() {
         validated = read("?get=locations", Locations.class, 0).locations().contains(new Region("Türkiye", "turkiye"));
         if (!validated) throw new IllegalStateException("UNKNOWN_LOCATION");
@@ -75,11 +79,22 @@ public final class JobicyAdapter implements JobSearchAdapter {
     }
 
     Batch fetch(boolean junior, int count) {
+        return fetch(junior, count, null);
+    }
+
+    Batch fetch(boolean junior, int count, String cursor) {
+        String continuation = cursor == null ? "" : "&cursor=" +
+                java.net.URLEncoder.encode(cursor, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
         if (!validated || count < 1 || count > 20) throw new IllegalArgumentException("INVALID_REQUEST");
         var feed = read("?count=" + count + "&geo=turkiye" + (junior ? "&level=entry-level,junior" : "")
-                + "&industry=" + TECHNOLOGY, Feed.class, count);
+                + "&industry=" + TECHNOLOGY + continuation, Feed.class, count);
         if (!feed.success() || feed.jobs().size() != feed.jobCount() || feed.jobCount() > count)
             throw new IllegalStateException("INVALID_FEED");
+        String next = feed.nextCursor();
+        if ((feed.hasMore() != null && feed.hasMore() != (next != null))
+                || (next != null && (next.isBlank() || next.length() > 4096
+                || next.chars().anyMatch(Character::isISOControl) || next.equals(cursor))))
+            throw new IllegalStateException("INVALID_CONTINUATION");
         var entries = new ArrayList<Entry>();
         int invalid = 0;
         for (Listing row : feed.jobs()) {
@@ -89,7 +104,7 @@ public final class JobicyAdapter implements JobSearchAdapter {
                 invalid++;
             }
         }
-        return new Batch(feed.jobCount(), invalid, List.copyOf(entries));
+        return new Batch(feed.jobCount(), invalid, List.copyOf(entries), next);
     }
 
     private Entry convert(Listing row) {

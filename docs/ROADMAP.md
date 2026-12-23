@@ -64,6 +64,8 @@ M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıy�
 
 ## M5.2 — Türkiye kapsamı ve yetkili kaynak araştırması
 
+[Türkiye kaynak stratejisi](TURKIYE_SOURCE_STRATEGY.md) izin matrisini, üç görüşme adayını ve kamu modelini içerir. Jobicy iki tura yayılan sınırlı sayfalama kullanır.
+
 Öncelik Türkiye’deki teknoloji şirketleri, bankalar, kamu personel alımları, savunma sanayii, staj ve yeni mezun programlarıdır. Önce doğrudan işveren akışları, resmî API ve lisanslı duyuru kanallarını incele. Erişim, önbellek, kalıcı saklama, gösterim, bildirim, atıf, maliyet ve iptal koşullarını kaynak bazında kanıtla. Yazılı izin gerekenleri ayrı tut. Araştırma canlı erişim onayı değildir.
 
 ## M5.3 — Yetkili kaynakların eklenmesi ve izleme güvenilirliği

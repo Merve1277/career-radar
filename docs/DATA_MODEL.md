@@ -72,3 +72,9 @@ Kapanma ve kaynak izninin değişmesi fiziksel silme değildir. Katalog görün�
 V11 applications.account_id alanını accounts.id ile ilişkilendirir. Hesap silinince takipler, takip silinince geçmiş CASCADE ile silinir. Katalog işinin kapanması veya kayıtlardan kaldırılması takibi etkilemez. Fiziksel olarak silinen ilan bağlantısı SET NULL olur. Kaynak demo niteliği korunur. Aynı hesapta aynı katalog job_id veya manuel kayıtta birebir aynı dolu official_url ikinci defa eklenemez.
 
 Her güncellemede sahiplik, kimlik ve version aynı SQL koşulunda denetlenir. İlk sürüm 0'dır. Başarılı düzenleme sürümü bir artırır. İlk durum ve gerçek durum değişiklikleri aynı transaction içinde PostgreSQL tetikleyicisi ile application_history tablosuna yazılır. Not düzenlemesi veya aynı durum tekrarı geçmişi çoğaltmaz. changed_at bir UTC anıdır. deadline, applied_on ve interview_on saat içermeyen kullanıcı tarihleridir. Geçmişte özel notların kopyası tutulmaz.
+
+### V14 — Jobicy sayfalama durumu
+
+ingestion_source_state üzerinde jobicy_cursor (1–4096 karakter) ve jobicy_cursor_until (timestamptz) birlikte boş veya doludur. [İşlem ve süre kuralları](JOBICY_MONITORING.md) geçerlidir. [Kamu kadro modeli](TURKIYE_SOURCE_STRATEGY.md) taslak aşamasındadır.
+
+V15 jobicy_head_at ile ek tur sırasında ilk sayfanın normal kontrol zamanını korur.

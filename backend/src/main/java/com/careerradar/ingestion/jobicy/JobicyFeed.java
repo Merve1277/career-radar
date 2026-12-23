@@ -15,12 +15,17 @@ import org.springframework.web.client.RestClient;
 @Component
 public class JobicyFeed {
     private final JobNormalizer normalizer;
+    private volatile Instant turkeyValidatedUntil = Instant.MIN;
 
     public JobicyFeed(JobNormalizer normalizer) { this.normalizer = normalizer; }
 
-    public record Result(List<JobicyCatalog.Record> rows, Map<Long,String> states, int fetched) {}
+    public record Result(List<JobicyCatalog.Record> rows, Map<Long,String> states, int fetched, String nextCursor) {
+        public Result(List<JobicyCatalog.Record> rows, Map<Long,String> states, int fetched) {
+            this(rows, states, fetched, null);
+        }
+    }
 
-    public Result load(List<Long> queue, Runnable reserve) {
+    public Result load(List<Long> queue, Runnable reserve, String cursor) {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build());
         factory.setReadTimeout(Duration.ofSeconds(25));
@@ -36,10 +41,15 @@ public class JobicyFeed {
             } finally { response.close(); }
         }).build();
         var adapter = new JobicyAdapter(client, normalizer);
+        if (Instant.now().isBefore(turkeyValidatedUntil)) {
+            adapter.reuseValidatedTurkey();
+        } else {
+            reserve.run();
+            adapter.validateLocations();
+            turkeyValidatedUntil = Instant.now().plus(Duration.ofHours(23));
+        }
         reserve.run();
-        adapter.validateLocations();
-        reserve.run();
-        var batch = adapter.fetch(false, 20);
+        var batch = adapter.fetch(false, 20, cursor);
         if (batch.invalid() != 0) throw new IngestionException(IngestionError.INVALID_RECORD);
         var unique = new LinkedHashMap<Long,JobicyAdapter.Entry>();
         for (var e : batch.entries()) unique.putIfAbsent(Long.valueOf(e.hit().job().externalId()), e);
@@ -55,7 +65,7 @@ public class JobicyFeed {
             var e = pair.getValue();
             return new JobicyCatalog.Record(e.hit().job(), e.hit().applyUrl(), e.hit().location(), e.description(),
                     String.join(",", e.levels()), String.join(",", e.types()), e.eligibility().name(), states.get(pair.getKey()));
-        }).toList(), states, batch.retrieved());
+        }).toList(), states, batch.retrieved(), batch.nextCursor());
     }
 
     static Instant retryAfter(String header) {

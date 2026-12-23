@@ -46,7 +46,7 @@ class JobicyMonitoringTest {
         var entered = new CountDownLatch(1);
         var release = new CountDownLatch(1);
         var worker = monitor(new JobicyFeed(null) {
-            public Result load(List<Long> queue,Runnable reserve) {
+            public Result load(List<Long> queue,Runnable reserve, String cursor) {
                 reserve.run();
                 entered.countDown();
                 try { assertThat(release.await(5,TimeUnit.SECONDS)).isTrue(); }
@@ -83,7 +83,7 @@ class JobicyMonitoringTest {
         for (boolean rate : List.of(false,true)) {
             reset();
             var worker = monitor(new JobicyFeed(null) {
-                public Result load(List<Long> queue,Runnable reserve) {
+                public Result load(List<Long> queue,Runnable reserve, String cursor) {
                     reserve.run();
                     if (rate) throw new IngestionException(IngestionError.RATE_LIMITED,Instant.now().plusSeconds(43200));
                     throw new ResourceAccessException("offline");
@@ -96,5 +96,26 @@ class JobicyMonitoringTest {
             assertThat(jdbc.queryForObject("SELECT next_run_at>now()+? * interval '1 minute' FROM ingestion_source_state",
                     Boolean.class, rate ? 719 : 59)).isTrue();
         }
+    }
+    @Test void continuationSurvivesRestartAndExpiresWithoutExtraRequests() {
+        var seen = new java.util.ArrayList<String>();
+        var stub = new JobicyFeed(null) {
+            @Override public Result load(List<Long> queue, Runnable reserve, String cursor) {
+                seen.add(cursor);
+                return new Result(List.of(), Map.of(), 0, cursor == null ? "second" : "third");
+            }
+        };
+        assertThat(JobicyMonitor.hasRoom(Instant.parse("2026-01-01T01:00:00Z"),360,9)).isFalse();
+        assertThat(JobicyMonitor.hasRoom(Instant.parse("2026-01-01T20:00:00Z"),360,3)).isTrue();
+        for (int i = 0; i < 4; i++) {
+            if (i == 1 || i == 3) jdbc.update("""
+                UPDATE ingestion_source_state SET jobicy_cursor='second',utc_date=(now() AT TIME ZONE 'UTC')::date,
+                    jobicy_head_at=now()+interval '5 hours', jobicy_cursor_until=now()+interval '30 minutes'
+                """);
+            jdbc.update("UPDATE ingestion_source_state SET next_run_at=now()-interval '1 minute'");
+            if (i == 3) jdbc.update("UPDATE ingestion_source_state SET jobicy_cursor_until=now()");
+            monitor(stub).runDue();
+        }
+        assertThat(seen).containsExactly(null, "second", null, null);
     }
 }

@@ -208,3 +208,7 @@ Durum seçimi kişisel kayıt tutar. Başvuru göndermez, başvuru tarihini dold
 Mevcut backend ve frontend test komutları M4.4 kapsamını da çalıştırır. Çalışan yerel JAR dosyasını yerinde değiştirmeyin. Derleme ve önizleme süreçlerinde farklı dosyalar kullanın.
 
 Jobicy için ağsız adaptör ve yerel kayıt testleri backend dizininde `./mvnw -B -Dtest=JobicyAdapterTest test` ile çalışır. Gerçek bir API çağrısı yapmaz.
+
+## M5.2 — Türkiye kaynakları
+
+[Türkiye kaynak stratejisi](docs/TURKIYE_SOURCE_STRATEGY.md) ve [Jobicy sayfalama sınırları](docs/JOBICY_MONITORING.md). Yeni sağlayıcı etkinleştirilmedi. V14 mevcut yerel izleyicinin devam durumunu saklar.

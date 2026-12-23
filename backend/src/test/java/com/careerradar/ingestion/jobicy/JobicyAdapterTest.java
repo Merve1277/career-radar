@@ -63,7 +63,7 @@ class JobicyAdapterTest {
         assertThat(entry.hit().job().workMode()).isEqualTo(WorkMode.REMOTE);
         assertThat(entry.hit().originalSource()).isEqualTo("Jobicy");
         assertThat(entry.hit().applyUrl()).isEqualTo("https://jobicy.com/jobs/42-example");
-        store.ingest(new Batch(0,0,List.of()));
+        store.ingest(new Batch(0,0,List.of(),null));
         assertThat(store.accepted()).hasSize(1);
         store.refresh(adapter);
         store.ingest(batch);
@@ -137,5 +137,18 @@ class JobicyAdapterTest {
         assertThat(JobicyFeed.retryAfter("Wed, 23 Dec 2026 12:00:00 GMT"))
                 .isEqualTo(java.time.Instant.parse("2026-12-23T12:00:00Z"));
         assertThat(JobicyFeed.retryAfter("invalid")).isNull();
+    }
+    @Test void cursorIsOpaqueAndCannotChangeFiltersOrLoop() {
+        String query = "?count=10&geo=turkiye&industry=" + TECHNOLOGY;
+        String body = """
+            {"success":true,"jobCount":0,"jobs":[],"hasMore":true,"nextCursor":"a+/=&geo"}
+            """;
+        expect("?get=locations", LOCATIONS);
+        expect(query, body);
+        expect(query + "&cursor=a%2B%2F%3D%26geo", body);
+        adapter.validateLocations();
+        String next = adapter.fetch(false, 10).nextCursor();
+        assertThatThrownBy(() -> adapter.fetch(false, 10, next)).hasMessage("INVALID_CONTINUATION");
+        server.verify();
     }
 }
