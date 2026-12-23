@@ -4,3 +4,7 @@ careerradar:
   ingestion:
     scheduler:
       enabled: false
+  jobicy:
+    enabled: false
+    interval-minutes: 360
+    daily-budget: 12

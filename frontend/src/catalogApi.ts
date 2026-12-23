@@ -55,6 +55,7 @@ export function filterSources(entries: Entry[], query: string, category: string)
 }
 
 export function returnLink(search: string) {
+  if (search === '?from=notifications') return '/notifications'
   const params = new URLSearchParams(search)
   if (params.get('from') === 'saved') {
     params.delete('from')

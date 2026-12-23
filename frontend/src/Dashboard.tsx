@@ -1,3 +1,4 @@
+import { SyncPanel } from './Notifications'
 import { Bookmark, Bookmarks } from './Bookmark'
 import { useEffect, useState } from 'react'
 import { fetchOverview, type Overview, type RecentJob, type Source } from './dashboardApi'
@@ -25,7 +26,7 @@ function SourceRow({ source }: { source: Source }) {
   return <li className="source-row">
     <h3>{sourceNames[source.code] ?? source.name}</h3>
     <span data-available={source.available}>{source.available ? 'İzinli' : 'Kapalı'}</span>
-    <p>{source.code === 'JOBICY' ? <>Yerel katalog · Otomatik izleme kapalı</> : !source.isDemo ? (source.status === 'PERMISSION_REQUIRED' ? 'Canlı erişim için izin gerekiyor.' : 'Canlı erişim kapalı.')
+    <p>{source.code === 'JOBICY' ? <>Yerel gerçek ilan kataloğu</> : !source.isDemo ? (source.status === 'PERMISSION_REQUIRED' ? 'Canlı erişim için izin gerekiyor.' : 'Canlı erişim kapalı.')
       : !source.available ? 'Katalog erişimi kapalı.' : source.lastSuccessAt ?
         <>Son aktarım <Timestamp value={source.lastSuccessAt} /></> : 'Henüz veri aktarılmadı.'}</p>
   </li>
@@ -43,6 +44,7 @@ export function DashboardContent({ data }: { data: Overview }) {
       <div><dt>Demo şehirleri</dt><dd>{data.cities}</dd></div></>}
       </dl><div className="scope-art" aria-hidden="true"><i /><i /></div>
     </div>
+    {data.liveEnabled && <SyncPanel />}
     <div className="dashboard-columns">
       <section id="recent" tabIndex={-1}>
         <h2>Son ilanlar</h2>

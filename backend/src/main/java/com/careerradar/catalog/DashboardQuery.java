@@ -45,7 +45,7 @@ class DashboardQuery {
                 new RecentJob(r.getObject("id", UUID.class), r.getString("title"), r.getString("company"),
                         r.getString("city_code"), r.getObject("level") == null ? null : JobLevel.valueOf(r.getString("level")),
                         r.getObject("work_mode") == null ? null : WorkMode.valueOf(r.getString("work_mode")),
-                        r.getTimestamp("first_published_at").toInstant(), r.getTimestamp("last_seen_at").toInstant(),
+                        r.getTimestamp("first_published_at").toInstant(), r.getTimestamp(r.getBoolean("is_demo") ? "last_seen_at" : "verified_at").toInstant(),
                         r.getString("code"), r.getBoolean("is_demo"))));
         if (rows.isEmpty()) return new Overview(0, 0, 0, List.of(), sources, catalog.enabled, 0, 0);
         var totals = rows.get(0);

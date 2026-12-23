@@ -15,9 +15,7 @@ class LocalCatalog {
     }
 
     boolean permits(JobSource source) {
-        return VisibleJobs.permits(source) || (enabled && "JOBICY".equals(source.code())
-                && !source.demo() && source.kind() == SourceKind.JOB_API && source.status() == SourceStatus.VERIFIED
-                && "jobicy-local-review".equals(source.permissionRef()));
+        return VisibleJobs.permits(source) || (enabled && source.localJobicyAllowed());
     }
 
     List<String> allowed() {

@@ -1,5 +1,7 @@
 # HTTP API taslağı
 
+> **M5.1** — GET /api/v1/monitoring yerel katalog güncelliğini, son başarıyı, sonraki planı ve son çalışma sayaçlarını döndürür. GET /api/v1/me/notifications?page=0 oturum sahibinin 20 kayıtlık geçmişini, hasMore, baseline, enabled ve unread alanlarını döndürür. GET /api/v1/me/notifications/unread yalnız sayıyı döndürür. PUT /api/v1/me/notifications/preferences gövdesi `{"enabled":true}` veya false, PUT /api/v1/me/notifications/{id}/read idempotenttir. Yazmalar CSRF gerektirir ve başarılıysa 204 döner. Başka hesaba ait kimlik 404 döner.
+
 > **M5.0.2** — GET /api/v1/jobs için view=REAL veya DEMO, source=JOBICY, DEMO_JSON veya DEMO_FEED ve eligibility=TURKIYE, WORLDWIDE veya UNCONFIRMED isteğe bağlıdır. local-live varsayılanı REAL, diğer profillerde DEMO. Sayfa liveEnabled döner. Kart ve detayda isDemo, region, eligibility, sourceLevels, sourceTypes, verifiedAt ve gerçek ilan için applyUrl yer alır. Pano realJobs ve demoJobs sayılarını ayrı döner. Takip başlangıcında demo sunucuda kaynaktan türetilir.
 
 Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak GET /actuator/health/readiness ve GET /actuator/health/liveness yollarında sunulur. Readiness veritabanına bağlıdır; yanıt yalnızca status alanını içerir. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [veri modeli](DATA_MODEL.md) ile aynıdır. Türkçe etiketleri arayüz üretir. Tüm kişisel uçlarda hesap oturumdan alınır.

@@ -3,6 +3,8 @@ package com.careerradar.catalog;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -67,5 +69,72 @@ public class JobicyCatalog {
                     row.eligibility(), row.availability(), checked, row.levels(), row.types());
         }
         registry.recordSuccess(id, checkedAt.atOffset(java.time.ZoneOffset.UTC));
+    }
+
+    public boolean localEnabled() { return local.enabled; }
+
+    public boolean authorized() {
+        return local.enabled && registry.findByCode("JOBICY").filter(JobSource::localJobicyAllowed).isPresent();
+    }
+
+    public List<Long> verificationQueue() {
+        return jdbc.queryForList("""
+            SELECT external_id::bigint FROM listings WHERE source_id=(SELECT id FROM sources WHERE code='JOBICY')
+            AND NOT is_demo AND availability IS DISTINCT FROM 'CLOSED'
+            ORDER BY verified_at NULLS FIRST, external_id LIMIT 100
+            """, Long.class);
+    }
+
+    public record Changes(int discovered, int updated, int active, int closed, int unknown) {}
+
+    private Map<String, Object> snapshot(Map<Long,String> checked) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        if (checked.isEmpty()) return data;
+        new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc).query("""
+            SELECT external_id, jsonb_build_array(title,company,description,apply_url,posted_at,expires_at,
+                region,eligibility,source_levels,source_types,availability)::text AS content
+            FROM listings WHERE source_id=(SELECT id FROM sources WHERE code='JOBICY') AND external_id IN (:ids)
+            """, Map.of("ids",checked.keySet().stream().map(String::valueOf).toList()), (org.springframework.jdbc.core.RowCallbackHandler)
+                r -> data.put(r.getString(1), r.getString(2)));
+        return data;
+    }
+
+    @Transactional
+    public Changes synchronize(List<Record> records, Map<Long,String> checked, Instant time) {
+        var source = registry.findByCode("JOBICY").orElseThrow();
+        registry.lockById(source.id()).filter(local::permits).orElseThrow();
+        var before = snapshot(checked);
+        ingest(records, time);
+        var seen = records.stream().map(r -> r.job().externalId()).collect(java.util.stream.Collectors.toSet());
+        var stamp = Timestamp.from(time);
+        for (var item : checked.entrySet()) {
+            if (seen.contains(item.getKey().toString())) continue;
+            jdbc.update("""
+                WITH changed AS (
+                  UPDATE listings SET availability=?, active=?, verified_at=?, updated_at=now()
+                  WHERE source_id=? AND external_id=? AND NOT is_demo RETURNING job_id
+                ) UPDATE jobs SET closed_at=CASE WHEN ? THEN coalesce(closed_at,?) ELSE NULL END,updated_at=now()
+                    WHERE id IN (SELECT job_id FROM changed)
+                """, item.getValue(), "ACTIVE".equals(item.getValue()), stamp, source.id(), item.getKey().toString(),
+                    "CLOSED".equals(item.getValue()), stamp);
+        }
+        var after = snapshot(checked);
+        int updated = 0;
+        for (var item : after.entrySet()) {
+            if (!before.containsKey(item.getKey())) {
+                jdbc.update("""
+                    INSERT INTO opportunity_notifications(account_id,job_id)
+                    SELECT p.account_id,l.job_id FROM monitoring_preferences p CROSS JOIN listings l
+                    WHERE p.enabled AND l.source_id=? AND l.external_id=? AND NOT l.is_demo AND l.active
+                    AND l.availability='ACTIVE' AND l.posted_at > p.baseline AND l.posted_at <= ?
+                    AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())
+                    ON CONFLICT(account_id,job_id) DO NOTHING
+                    """, source.id(), item.getKey(), stamp);
+            } else if (!item.getValue().equals(before.get(item.getKey()))) updated++;
+        }
+        return new Changes(after.size()-before.size(), updated,
+                java.util.Collections.frequency(checked.values(),"ACTIVE"),
+                java.util.Collections.frequency(checked.values(),"CLOSED"),
+                java.util.Collections.frequency(checked.values(),"UNKNOWN"));
     }
 }

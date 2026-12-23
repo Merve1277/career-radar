@@ -131,4 +131,11 @@ class JobicyAdapterTest {
         assertThat(classify("Anywhere", "Must be located in Germany")).isEqualTo(Eligibility.UNCONFIRMED);
         assertThat(classify("EMEA", "Remote")).isEqualTo(Eligibility.UNCONFIRMED);
     }
+
+    @Test void parsesRetryAfterInBothHttpFormats() {
+        assertThat(JobicyFeed.retryAfter("90")).isAfter(java.time.Instant.now().plusSeconds(85));
+        assertThat(JobicyFeed.retryAfter("Wed, 23 Dec 2026 12:00:00 GMT"))
+                .isEqualTo(java.time.Instant.parse("2026-12-23T12:00:00Z"));
+        assertThat(JobicyFeed.retryAfter("invalid")).isNull();
+    }
 }

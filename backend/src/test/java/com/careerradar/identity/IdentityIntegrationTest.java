@@ -501,4 +501,61 @@ class IdentityIntegrationTest {
             assertThat(request(second, APPS, null).body()).doesNotContain(id);
         }
     }
+
+    private static final String NOTICES = "/api/v1/me/notifications";
+
+    private int preference(HttpClient client, String suffix, String csrf, String body) throws Exception {
+        var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + NOTICES + suffix))
+                .header("Content-Type","application/json").PUT(HttpRequest.BodyPublishers.ofString(body));
+        if (csrf != null) builder.header("X-CSRF-TOKEN",csrf);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+
+    @Test void onlyNewVerifiedJobsNotifyOptedInAccountsOnce() throws Exception {
+        var first = browser();
+        var second = browser();
+        assertThat(request(first, NOTICES, null).statusCode()).isEqualTo(401);
+        login(first, UUID.randomUUID().toString(), true);
+        login(second, UUID.randomUUID().toString(), true);
+        var token = field(first,"/api/v1/session","csrfToken");
+        var token2 = field(second,"/api/v1/session","csrfToken");
+        String enable = "{\"enabled\":true}";
+        assertThat(preference(first,"/preferences",null,enable)).isEqualTo(403);
+        assertThat(preference(first,"/preferences",token,enable)).isEqualTo(204);
+        String baseline = field(first,NOTICES,"baseline");
+        assertThat(preference(first,"/preferences",token,enable)).isEqualTo(204);
+        assertThat(field(first,NOTICES,"baseline")).isEqualTo(baseline);
+        ingestion.ingest("DEMO_JSON");
+        long id = System.currentTimeMillis();
+        var published = Instant.now();
+        java.util.function.BiConsumer<Long,Instant> sync = (key,date) -> {
+            var job = new com.careerradar.catalog.JobNormalizer().normalizeSearchResult(
+                    new com.careerradar.catalog.IncomingJob(key.toString(),"Offline test","Example",null,null,
+                        com.careerradar.catalog.WorkMode.REMOTE,java.util.List.of(),null,date,null));
+            var row = new com.careerradar.catalog.JobicyCatalog.Record(job, "https://jobicy.com/jobs/"+key+"-fixture",
+                    "Anywhere","Offline fixture","junior","full-time","WORLDWIDE","ACTIVE");
+            live.synchronize(java.util.List.of(row),Map.of(key,"ACTIVE"),Instant.now());
+        };
+        sync.accept(id-1,published.minusSeconds(3600));
+        assertThat(JSON.readTree(request(first,NOTICES,null).body()).get("unread").asInt()).isZero();
+        sync.accept(id,published);
+        sync.accept(id,published);
+        var inbox = JSON.readTree(request(first,NOTICES,null).body());
+        assertThat(inbox.get("unread").asInt()).isOne();
+        assertThat(inbox.get("items").size()).isOne();
+        assertThat(request(first,NOTICES+"/unread",null).body()).isEqualTo("1");
+        assertThat(request(second,NOTICES+"/unread",null).body()).isEqualTo("0");
+        String item = inbox.at("/items/0/id").asString();
+        assertThat(request(second,NOTICES,null).body()).doesNotContain(item);
+        assertThat(preference(second,"/"+item+"/read",token2,"{}")).isEqualTo(404);
+        assertThat(preference(first,"/"+item+"/read",token,"{}")).isEqualTo(204);
+        assertThat(preference(first,"/"+item+"/read",token,"{}")).isEqualTo(204);
+        assertThat(preference(first,"/preferences",token,"{\"enabled\":false}")).isEqualTo(204);
+        sync.accept(id+1,Instant.now());
+        live.synchronize(java.util.List.of(),Map.of(id,"CLOSED"),Instant.now());
+        var after = JSON.readTree(request(first,NOTICES,null).body());
+        assertThat(after.get("unread").asInt()).isZero();
+        assertThat(after.get("items").size()).isOne();
+        assertThat(after.at("/items/0/availability").asString()).isEqualTo("CLOSED");
+    }
 }

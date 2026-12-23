@@ -1,5 +1,7 @@
 # Veri toplama işletim kılavuzu
 
+> **M5.1** — [M5.1 zamanlayıcı, istek kotası, hata kurtarma ve doğrulama](JOBICY_MONITORING.md). Önceki aşamalardaki tek seferlik pilotlardan bağımsızdır.
+
 > **M5.0.2** — [M5.0.2 yerel Jobicy işletimi](LOCAL_LIVE_CATALOG.md) ayrı şemada tek seferlik ve zamanlayıcısızdır.
 
 > [Jobicy yerel pilotu](JOBICY_PILOT.md) tamamlandı. Dört çağrı hakkı tükendi. Aşağıdaki hazırlık kararları pilot öncesine aittir. Yeni istek izni yoktur.

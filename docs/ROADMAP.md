@@ -1,5 +1,7 @@
 # Uygulama yol haritası
 
+> **M5.1** — M5.1 yerel izlemenin ardından Türkiye kaynak kapsamı gelir. Gelişmiş eşleştirme M5.4 aşamasına taşındı.
+
 > **M5.0.2** — [M5.0.2 yerel Jobicy kataloğu](LOCAL_LIVE_CATALOG.md) uygulandı. Genel yayın ve otomatik takip ayrıca onay gerektirir.
 
 Her aşama tek geliştiricinin bağımsız doğrulayabileceği bir teslimdir. Süre tahminleri yerine çıkış ölçütleri kullanılır. İlk aşama kullanıcı onayından sonra başlar.
@@ -56,21 +58,21 @@ M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıy�
 
 **Kabul** — Yenilenmiş anahtarın güvenli sürümü ve iptal teyidi, pilot hakkı, kalıcı üç deneme tavanı, açık kullanıcı onayı, gerçek yanıtta doğrulama, atıf ve kalite raporu gerekir. Kişisel kayıtlarla demo ve canlı ilanları karıştırma. Kamuya gösterim ve arşiv için ayrıca izin gerekir.
 
-## M5.1 — Kişiselleştirilmiş ilan eşleştirme
+## M5.1 — Otomatik izleme ve uygulama içi bildirimler
 
-Yalnız izinli alanlarla profil tercihlerini değerlendir. Eksik veriyi bilinmiyor olarak ele al. Puanın hangi alanlardan geldiğini göster. Kullanıcı profilini sağlayıcıya gönderme.
+[Yerel Jobicy işletimi](JOBICY_MONITORING.md) ve kullanıcı tercihleri uygulandı. Sürekli izleme için kapalı varsayılan, güvenli kilit kurtarma, istek bütçesi, kaynak durumu ve hesap bazlı tekilleştirme korunur. Daha uzun süreli erişilebilirlik ve tazelik ölçümü ayrı onay ister.
 
-**Kabul** — Boş tercih, eksik alan, 64 puanlık mimari örneği ve 69/70 sınırı testleri. İzin geri çekilince eşleşmeyi göstermeme.
+## M5.2 — Türkiye kapsamı ve yetkili kaynak araştırması
 
-## M5.2 — Otomatik izleme ve bildirimler
+Öncelik Türkiye’deki teknoloji şirketleri, bankalar, kamu personel alımları, savunma sanayii, staj ve yeni mezun programlarıdır. Önce doğrudan işveren akışları, resmî API ve lisanslı duyuru kanallarını incele. Erişim, önbellek, kalıcı saklama, gösterim, bildirim, atıf, maliyet ve iptal koşullarını kaynak bazında kanıtla. Yazılı izin gerekenleri ayrı tut. Araştırma canlı erişim onayı değildir.
 
-Zamanlanmış sorgu ve bildirim için hem kaynak iznini hem kullanıcının seçimini doğrula. Kota, kesinti, son kullanma ve mükerrer bildirim kontrolleri uygula.
+## M5.3 — Yetkili kaynakların eklenmesi ve izleme güvenilirliği
 
-**Kabul** — Ortak becerisi olmayan, bildirimleri kapatan veya ilan yayımlandıktan sonra katılan üyeye bildirim gitmez. Yayın tarihi bilinmiyorsa veya kaynak bildirim hakkı yoksa bildirim gönderme. Aynı iş yeniden çalışınca tek bildirim kalır. Normal yükte, izinli veri sisteme ulaştıktan sonra 20 dakika hedefi ölçülür.
+İzinli ikinci kaynağı izole pilot, kapanış doğrulaması ve tekrarlı çalışma ölçümleriyle değerlendir. Türkiye kapsamını kıdem, staj, şehir ve kaynak bazında ölç.
 
-## M5.3 — Ek yetkili kaynaklar
+## M5.4 — Kişiselleştirilmiş eşleştirme
 
-Türkiye’de işveren anlaşmalı ATS veya feed, kamu ve sektör protokolleri, koşulları doğrulanmış Remotive. Her kaynak için yetki kaydı, özgün sözleşme testi, kota, atıf, silme ve geri çekme denetimi gerekir. Arama ve tam liste kaynaklarını ayrı işlet. İki bağımsız kaynak doğrulanmadan çok kaynaklı canlı ürün iddiası yok.
+Yeterli kaynak kapsamı ve izleme güvenilirliği sağlandıktan sonra açıklanabilir eşleştirmeyi değerlendir. Profil tercihlerini dışarı gönderme. Eksik veriden puan uydurma. İzin geri çekildiğinde sonuçları kaldır.
 
 ## M6 — Üretime dağıtım
 

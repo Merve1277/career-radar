@@ -1,5 +1,7 @@
 # CareerRadar
 
+> **M5.1** — [M5.1 Jobicy izleme ve uygulama içi bildirimler](docs/JOBICY_MONITORING.md). Yerel otomasyon ve kişisel bildirimler ayrı ayrı açılır. Varsayılanları kapalıdır. Backend için ayrı careerradar_test veritabanında ./mvnw -B clean verify, frontend için npm run typecheck, npm test ve npm run build kullanılır. Testlerde gerçek Jobicy isteği yoktur.
+
 > **M5.0.2** — [M5.0.2 yerel gerçek ilan kataloğu](docs/LOCAL_LIVE_CATALOG.md) yalnız açıkça seçilen geliştirme profilinde çalışır. Varsayılan görünüm demo olarak kalır.
 
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.

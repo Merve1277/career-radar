@@ -131,7 +131,7 @@ public final class JobicyAdapter implements JobSearchAdapter {
     }
 
     Map<Long, Availability> statuses(Collection<Long> ids) {
-        if (ids.isEmpty() || ids.size() > 20 || ids.stream().anyMatch(id -> id <= 0))
+        if (ids.isEmpty() || ids.size() > 100 || ids.stream().anyMatch(id -> id <= 0))
             throw new IllegalArgumentException("INVALID_IDS");
         var response = read("/status?ids=" + String.join(",", ids.stream().map(String::valueOf).toList()), States.class, 0);
         if (!response.success()) throw new IllegalStateException("INVALID_STATUS_RESPONSE");

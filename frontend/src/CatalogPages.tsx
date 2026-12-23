@@ -63,7 +63,7 @@ export function DetailContent({ detail }: { detail: Detail }) {
         {job.region && <p>Kaynak bölgesi · {job.region}</p>}
         {sources.map(source => <div key={source.code}>
           <strong>{sourceNames[source.code] ?? source.name}</strong>
-          <p>{job.isDemo ? 'Son görülme' : 'Durum kontrolü'} <Timestamp value={source.lastSeenAt} /></p>
+          <p>{job.isDemo ? 'Son görülme' : 'Durum kontrolü'} <Timestamp value={job.verifiedAt ?? source.lastSeenAt} /></p>
         </div>)}
         <p>{job.isDemo ? 'Kataloğa eklenme' : 'Yayın tarihi'} <Timestamp value={job.firstPublishedAt} /></p>
       </section>
@@ -78,7 +78,7 @@ export function Details({ id }: { id: string }) {
     <a className="skip-link" href="#detail">İçeriğe geç</a>
     <Navigation current="jobs" />
     <main id="detail" tabIndex={-1}>
-      <a className="back-link" href={back}><Icon name="back" />{back === '/dashboard#recent' ? 'Panoya dön' : back.startsWith('/saved-jobs') ? 'Kaydedilen ilanlara dön' : 'İlanlara dön'}</a>
+      <a className="back-link" href={back}><Icon name="back" />{back === '/dashboard#recent' ? 'Panoya dön' : back === '/notifications' ? 'Bildirimlere dön' : back.startsWith('/saved-jobs') ? 'Kaydedilen ilanlara dön' : 'İlanlara dön'}</a>
       {typeof state === 'object' && !Array.isArray(state) ? <Bookmarks jobs={[state.job]}><DetailContent detail={state} /></Bookmarks> :
         <><h1>İlan detayı</h1>{feedback}</>}
     </main>
