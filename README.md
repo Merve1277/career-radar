@@ -212,3 +212,17 @@ Jobicy için ağsız adaptör ve yerel kayıt testleri backend dizininde `./mvnw
 ## M5.2 — Türkiye kaynakları
 
 [Türkiye kaynak stratejisi](docs/TURKIYE_SOURCE_STRATEGY.md) ve [Jobicy sayfalama sınırları](docs/JOBICY_MONITORING.md). Yeni sağlayıcı etkinleştirilmedi. V14 mevcut yerel izleyicinin devam durumunu saklar.
+
+## M5.3 — Türkiye için kişisel başvuru takvimi
+
+Yerel OIDC hesabıyla /applications → Yeni kayıt yolunu izleyin. Kurum ve pozisyonu girin. Bilinmeyen koşulları boş bırakın. KPSS, eğitim ve belgeler bölümüne yalnız ilanda belirtilen koşulları yazın. Belge yüklenmez. Duyuru ve başvuru bağlantıları doğrulanmış sayılmaz ve sunucu tarafından açılmaz.
+
+Takvim görünümünde ay değiştirin, işaretli bir güne veya gündemdeki kayda basın. Başvuru açılışı, son gün, başvuru, sınav ve görüşme tarihleri mevcut pano ve listeyle aynı kayıtlardan gelir. Saatler Europe/Istanbul kullanır. Saat girilmemişse yalnızca gün gösterilir.
+
+Her kayıtta 7, 3 ve 1 gün öncesi ayrı seçilebilir. Bu tercihler son başvuru, sınav ve görüşmeye birlikte uygulanır. Varsayılan kapalıdır. Bildirimler sekmesinde görünür, e-posta gönderilmez. Açık oturumda sayaç yaklaşık dakikada bir yenilenir. Yerel Jobicy izleyicisinin açık olması gerekmez.
+
+Yukarıdaki tam regresyon ve üretim derleme komutları bu kapsamı da içerir. İzole test veritabanında backend için ./mvnw -B clean verify, frontend için npm run typecheck, npm test ve npm run build çalıştırın.
+
+[Veri aktarım şartnamesi](docs/AUTHORIZED_FEED_ONBOARDING.md) · [Gönderilmemiş izin taslakları](docs/PERMISSION_REQUESTS.md)
+
+[Takvim](docs/screenshots/m53/calendar-1440.png) · [Tablet](docs/screenshots/m53/calendar-768.png) · [Mobil](docs/screenshots/m53/calendar-390.png) · [Hatırlatmalar](docs/screenshots/m53/reminders.png) · [Bildirim kutusu](docs/screenshots/m53/inbox.png)

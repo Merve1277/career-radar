@@ -13,15 +13,21 @@ export interface Sync {
 
 export interface Notice {
   id: string
-  jobId: string
+  jobId: string | null
+  applicationId?: string
+  eventDate?: string
+  deadlineTime?: string
+  leadDays?: number
+  demo?: boolean
   title: string
   company: string
-  availability: 'ACTIVE' | 'CLOSED' | 'UNKNOWN' | 'EXPIRED'
+  availability: 'DEADLINE' | 'EXAM' | 'INTERVIEW' | 'ACTIVE' | 'CLOSED' | 'UNKNOWN' | 'EXPIRED'
   createdAt: string
   read: boolean
 }
 
 export interface Inbox {
+  catalogEnabled: boolean
   enabled: boolean
   baseline: string | null
   unread: number

@@ -29,7 +29,7 @@ class DashboardIntegrationTest {
 
     @BeforeEach
     void reset() {
-        jdbc.execute("TRUNCATE opportunity_notifications, applications, application_history, saved_jobs, listings, jobs, ingestion_source_state, ingestion_runs");
+        jdbc.execute("TRUNCATE opportunity_notifications, application_reminders, applications, application_history, saved_jobs, listings, jobs, ingestion_source_state, ingestion_runs");
         jdbc.update("UPDATE sources SET enabled = true, last_success_at = null WHERE is_demo");
     }
 

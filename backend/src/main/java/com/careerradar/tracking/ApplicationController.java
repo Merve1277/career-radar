@@ -33,7 +33,7 @@ class ApplicationController {
 
     record Entry(UUID id, UUID jobId, boolean demo, String company, String position, String city,
                  String officialUrl, LocalDate deadline, LocalDate appliedOn, LocalDate interviewOn,
-                 String notes, Status status, int version, Instant updatedAt) {}
+                 String notes, Status status, int version, Instant updatedAt, Recruitment recruitment) {}
     record Change(Status status, Instant changedAt) {}
     record Detail(Entry record, List<Change> history) {}
     record Board(List<Entry> items, Map<Status, Integer> counts, int demoCount) {}
@@ -44,7 +44,7 @@ class ApplicationController {
             r.getString("company"), r.getString("position_title"), r.getString("city"), r.getString("official_url"),
             r.getObject("deadline", LocalDate.class), r.getObject("applied_on", LocalDate.class),
             r.getObject("interview_on", LocalDate.class), r.getString("notes"), Status.valueOf(r.getString("status")),
-            r.getInt("version"), r.getTimestamp("updated_at").toInstant());
+            r.getInt("version"), r.getTimestamp("updated_at").toInstant(), Recruitment.from(r));
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -104,7 +104,20 @@ class ApplicationController {
         } catch (DuplicateKeyException duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        if (body.recruitment() != null)
+            jdbc.update("UPDATE applications SET " + DETAILS + " WHERE account_id=? AND id=?",
+                    append(details(body), account, id));
         return owned(account, id);
+    }
+
+    private static final String DETAILS = """
+            category=?,application_url=?,quota=?,employment_type=?,recruitment_type=?,
+            opens_on=?,deadline_time=?,exam_on=?,kpss_type=?,kpss_year=?,minimum_score=?,education=?,
+            degrees=?,codes=?,requirements=?,documents=?,remind_week=?,remind_three=?,remind_one=?
+            """;
+
+    private static Object[] details(ApplicationInput body) {
+        return body.recruitment().values(ApplicationInput.date(body.deadline()), ApplicationInput.date(body.appliedOn()));
     }
 
     private static Object[] append(Object[] fields, Object... suffix) {
@@ -125,11 +138,19 @@ class ApplicationController {
     public Entry edit(@AuthenticationPrincipal UUID account, @PathVariable UUID id, @RequestBody ApplicationInput body) {
         if (body.version() == null || body.version() < 0) throw ApplicationInput.invalid();
         try {
+            Object[] fields = body.values();
+            String extra = "";
+            if (body.recruitment() != null) {
+                fields = append(fields, details(body));
+                extra = "," + DETAILS;
+            } else if (ApplicationInput.date(body.deadline()) == null) {
+                extra = ",deadline_time=NULL";
+            }
             check(account, id, jdbc.update("""
                     UPDATE applications SET company=?,position_title=?,city=?,official_url=?,deadline=?,applied_on=?,
-                        interview_on=?,notes=?,status=?,version=version+1,updated_at=clock_timestamp()
+                        interview_on=?,notes=?,status=?%s,version=version+1,updated_at=clock_timestamp()
                     WHERE account_id=? AND id=? AND version=?
-                    """, append(body.values(), account, id, body.version())));
+                    """.formatted(extra), append(fields, account, id, body.version())));
         } catch (DuplicateKeyException duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }

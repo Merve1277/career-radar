@@ -78,3 +78,9 @@ Her güncellemede sahiplik, kimlik ve version aynı SQL koşulunda denetlenir. �
 ingestion_source_state üzerinde jobicy_cursor (1–4096 karakter) ve jobicy_cursor_until (timestamptz) birlikte boş veya doludur. [İşlem ve süre kuralları](JOBICY_MONITORING.md) geçerlidir. [Kamu kadro modeli](TURKIYE_SOURCE_STRATEGY.md) taslak aşamasındadır.
 
 V15 jobicy_head_at ile ek tur sırasında ilk sayfanın normal kontrol zamanını korur.
+
+## V16 — Kişisel alım koşulları ve hatırlatmalar
+
+applications tablosunda [API alanlarına](API_DESIGN.md) karşılık gelen isteğe bağlı alım koşulları bulunur. Başvuru geçmişi ve iyimser sürüm denetimi değişmedi. Planlama tetikleyicisi aynı işlemde application_reminders satırlarını günceller. Hesap ve kayıt ikilisi bileşik yabancı anahtardır. Kayıt silinirse hatırlatmalar da silinir. Kayıt, olay türü, gün ve hatırlatma farkı benzersizdir. Tarihi aynı kalan olay için okundu bilgisi korunur.
+
+Görünürlük anı ilgili günün Europe/Istanbul gece yarısıdır. O gün sonradan kurulan hatırlatma kaydedildiğinde görünür. Geçmiş günlere bildirim üretilmez. Gelecek bildirimler due_at değerine kadar sayılmaz. Son başvuru yalnız PLANNED, sınav ve görüşme PLANNED, APPLIED ve INTERVIEW için geçerlidir. Tarih veya tercih kaldırıldığında, tarih değiştiğinde ya da takip sona erdiğinde ilgili eski bildirimler de kaldırılır. Bunlar kalıcı denetim geçmişi değildir. Ayrı bir canlı kaynak zamanlayıcısı gerekmez.

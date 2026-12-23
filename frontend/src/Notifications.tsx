@@ -32,7 +32,7 @@ export function SyncPanel() {
   return data ? <SyncSummary data={data} /> : data === null ? <p role="status">Eşitleme bilgisi alınamadı.</p> : null
 }
 
-const status = { ACTIVE:'Açık', CLOSED:'Kapalı', UNKNOWN:'Durumu belirsiz', EXPIRED:'Süresi doldu' }
+const status = { DEADLINE:'Son başvuru', EXAM:'Sınav', INTERVIEW:'Görüşme', ACTIVE:'Açık', CLOSED:'Kapalı', UNKNOWN:'Durumu belirsiz', EXPIRED:'Süresi doldu' }
 
 export default function Notifications() {
   const {state,reload} = useIdentity(true)
@@ -70,22 +70,22 @@ export default function Notifications() {
           <button onClick={() => { fail(''); reload() }}>Tekrar dene</button></div>
         : !data || !session ? <p role="status" className="notice">Bildirimler yükleniyor…</p>
         : <>
-          <div className="preference"><div><h2>Yeni ilan bildirimleri</h2>
+          {data.catalogEnabled && <><div className="preference"><div><h2>Yeni ilan bildirimleri</h2>
             <p>Jobicy’de yeni yayımlanan ilanları burada gör. E-posta gönderilmez.</p>
             {data.enabled && data.baseline && <p>Başlangıç <Timestamp value={data.baseline} /></p>}</div>
             <label><input type="checkbox" checked={data.enabled} disabled={pending}
               aria-label="Yeni ilan bildirimleri" onChange={e => void change(setPreference(e.target.checked,session.csrfToken))} />
               {data.enabled ? 'Açık' : 'Kapalı'}</label>
           </div>
-          <SyncPanel />
+          <SyncPanel /></>}
           <div className="dashboard-heading"><h2 aria-live="polite">Geçmiş · {data.unread} okunmamış</h2>
             <button onClick={() => refresh(n=>n+1)}>Yenile</button></div>
           {!data.items.length && <p className="notice">{data.enabled
             ? 'Henüz yeni ilan yok. Önceki ilanlar bildirim oluşturmaz.'
-            : 'Henüz bildirimin yok. Yeni ilanları takip etmek için bildirimleri açabilirsin.'}</p>}
+            : 'Henüz bildirimin yok. Başvurularım sayfasından hatırlatma seçebilirsin.'}</p>}
           <ul>{data.items.map(item => <li className="opportunity" key={item.id} data-read={item.read}>
-            <div><p>Jobicy · {status[item.availability]} · <Timestamp value={item.createdAt} /></p>
-              <h3>{item.availability === 'ACTIVE' ? <a href={'/jobs/'+item.jobId+'?from=notifications'}>{item.title}</a> : item.title}</h3>
+            <div><p>{item.applicationId ? (item.demo?'Demo · ':'')+status[item.availability]+' · '+item.eventDate?.split('-').reverse().join('.')+(item.deadlineTime?' '+item.deadlineTime:'')+' · '+item.leadDays+' gün önceden bildirim' : 'Jobicy · '+status[item.availability]} · <Timestamp value={item.createdAt} /></p>
+              <h3>{item.applicationId ? <a href={'/applications?record='+item.applicationId}>{item.title}</a> : item.availability === 'ACTIVE' ? <a href={'/jobs/'+item.jobId+'?from=notifications'}>{item.title}</a> : item.title}</h3>
               <p>{item.company}</p></div>
             {item.read ? <span>Okundu</span> : <button disabled={pending}
               aria-label={'Okundu işaretle · '+item.title} onClick={()=>void change(markRead(item.id,session.csrfToken))}>Okundu işaretle</button>}

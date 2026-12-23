@@ -87,3 +87,46 @@
   .app-editor footer { gap:4px }
   .app-editor footer button { padding-inline:10px }
 }
+
+.requirements-grid,.career-calendar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.requirements-grid {margin-top:16px}
+.requirements,.reminder-options {background:#f1ecf9;border-radius:15px;padding:16px}
+.reminder-options {display:flex;gap:6px 22px;flex-wrap:wrap}
+.reminder-options strong {width:100%}
+.career-calendar {gap:clamp(18px,3vw,48px);align-items:start}
+.month-panel {padding:clamp(16px,2vw,30px);background:#f0eafb;border-radius:24px}
+.career-calendar header {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.tracker .career-calendar h2 {font-size:clamp(20px,2vw,26px);letter-spacing:-.035em;margin:0 auto 0 0;padding:0;border:0}
+.career-calendar header button {min-height:40px;min-width:40px;padding:6px 10px;background:#fffaf9;border-radius:12px}
+.month-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.month-grid span {font-size:13px;font-weight:600;padding:10px 0;color:#624c80}
+.tracker .month-grid button {min-width:0;padding:0;min-height:48px;position:relative;background:white;border-radius:12px;font-weight:650}
+.tracker .month-grid button:disabled {opacity:1;color:#695e77;cursor:default;background:transparent}
+.tracker .month-grid button[aria-current=date] {box-shadow:inset 0 0 0 2px #b14537}
+.tracker .month-grid button[aria-pressed=true],.tracker .month-grid button:enabled:hover {background:#453063;color:white}
+.month-grid small {position:absolute;right:2px;top:1px;background:#ffcfbd;color:#542d32;font-size:11px;line-height:16px;width:16px;border-radius:50%}
+.tracker .next-event,.tracker .agenda>button {text-align:left;width:100%;height:auto;justify-content:flex-start;border-top:1px solid #d9d1df;padding:16px 0;border-radius:0;font-size:14px;line-height:1.5;color:#644e7e;overflow-wrap:anywhere}
+.tracker .next-event {display:block;margin-top:18px;padding-bottom:0}
+.career-calendar strong {display:block;color:var(--plum);font-size:18px;letter-spacing:-.02em}
+.agenda time {text-align:center;flex:0 0 54px;padding:6px;background:#f0eafb;font-size:22px;font-weight:650;border-radius:14px;margin-right:14px}
+.agenda small {display:block;font-size:13px}
+.agenda p {font-size:14px;color:#665973;line-height:1.55;padding:16px 0}
+.agenda button:hover strong,.next-event:hover strong {text-decoration:underline}
+@media(max-width:1000px){.career-calendar{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:580px){
+  .requirements-grid{grid-template-columns:minmax(0,1fr)}
+  .tracker .tracker-tools button{font-size:14px;padding:6px 8px}
+  .month-panel{padding:12px}
+  .month-grid{gap:2px}
+  .tracker .month-grid button{font-size:14px;min-height:44px}
+  .month-grid small{top:auto;bottom:0;right:0;font-size:10px;line-height:13px;width:13px}
+  .tracker .career-calendar h2{flex-basis:100%}
+  .tracker .app-editor input{min-width:0;max-width:100%}
+}
+.tracker .month-grid button,.tracker .career-calendar header button {justify-content:center;border:0}
+.tracker .agenda>button,.tracker .next-event {border-width:1px 0 0; border-style:solid; border-color:#d9d1df}
+.tracker .agenda>button:hover,.tracker .next-event:hover {background:#f7f2fb}
+.tracker .month-grid button:disabled {cursor:default}
+.tracker .opportunity-copy .entry-source {font-size:12px;font-weight:600;color:#594181}
+.tracker .app-editor .date-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:580px){.tracker .app-editor .date-fields {grid-template-columns:100%}}

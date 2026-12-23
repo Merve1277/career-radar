@@ -7,6 +7,7 @@ export const labels = {
 export type Status = keyof typeof labels
 export const statuses = Object.keys(labels) as Status[]
 export type Draft = {
+  recruitment?: Recruitment,
   company: string, position: string, city: string | null, officialUrl: string | null,
   deadline: string | null, appliedOn: string | null, interviewOn: string | null, notes: string | null,
   status: Status, jobId: string | null, demo: boolean,
@@ -48,4 +49,54 @@ export function matches(item: Draft, search: string, status: string, source: str
   return (!status || item.status === status) && (!source || item.demo === (source === 'demo'))
     && [item.company,item.position,item.city].some(text =>
       text?.toLocaleLowerCase('tr').includes(search.trim().toLocaleLowerCase('tr')))
+}
+
+export const categories = { PUBLIC:'Kamu ve belediye', BANK:'Bankacılık', DEFENSE:'Savunma sanayii', PRIVATE:'Özel sektör' }
+export type Recruitment = Partial<{
+  category: keyof typeof categories | null
+  applicationUrl: string | null
+  quota: number | null
+  employmentType: string | null
+  recruitmentType: string | null
+  opensOn: string | null
+  deadlineTime: string | null
+  examOn: string | null
+  kpssType: string | null
+  kpssYear: number | null
+  minimumScore: number | null
+  education: string | null
+  degrees: string | null
+  codes: string | null
+  requirements: string | null
+  documents: string | null
+  remindWeek: boolean
+  remindThree: boolean
+  remindOne: boolean
+}>
+
+export function origin(item: Draft) {
+  return item.demo ? 'Demo' : item.jobId ? 'Katalog · Jobicy' : 'Elle eklendi'
+}
+
+export function eventsFor(items: Entry[]) {
+  return items.flatMap(item => {
+    const r = item.recruitment
+    return [
+      { label:'Başvuru açılışı', day:r?.opensOn },
+      { label:'Son başvuru', day:item.deadline, time:r?.deadlineTime },
+      { label:'Başvuru', day:item.appliedOn },
+      { label:'Sınav', day:r?.examOn },
+      { label:'Görüşme', day:item.interviewOn },
+    ].flatMap(e => e.day ? [{ ...e, day:e.day, item }] : [])
+  }).sort((a,b) => a.day.localeCompare(b.day) || (a.time ?? '99').localeCompare(b.time ?? '99'))
+}
+
+export function hasClosed(item:Draft,instant:Date) {
+  if (!item.deadline) return false
+  const day = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(instant)
+  if (item.deadline !== day) return item.deadline < day
+  const time = item.recruitment?.deadlineTime
+  return !!time && time <= new Intl.DateTimeFormat('tr-TR',{
+    hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/Istanbul',
+  }).format(instant)
 }

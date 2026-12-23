@@ -1,3 +1,5 @@
+import { ApplicationCalendar } from './ApplicationCalendar'
+import { categories, origin, hasClosed } from './applicationsApi'
 import { useEffect, useRef, useState } from 'react'
 import { Navigation, cityNames, Icon } from './AppShell'
 import { ApplicationEditor, StatusOptions, type Editor } from './ApplicationEditor'
@@ -15,13 +17,15 @@ function ApplicationCard({ item, edit, move, busy }: {
   const days = dueIn(item, today())
   return <article className="opportunity" data-status={item.status}>
     <div className="opportunity-copy">
-      <div>{item.demo && <span className="demo-label">Demo</span>}<span>{item.company}</span></div>
+      <div><span className={item.demo?"demo-label":"entry-source"}>{origin(item)}</span><span>{item.company}</span></div>
       <h3><button onClick={edit} disabled={busy} title="Kaydı düzenle">{item.position}</button></h3>
-      {item.city && <p>{item.city}</p>}
+      <p>{[item.city,item.recruitment?.category && categories[item.recruitment.category],
+        item.recruitment?.quota && item.recruitment.quota+' kontenjan'].filter(Boolean).join(' · ')}</p>
     </div>
     <div className="milestones">
       {days !== null && item.deadline && <span data-urgent={days <= 7}>
-        {days < 0 ? 'Süre doldu' : days === 0 ? 'Son gün' : days <= 7 ? days + ' gün kaldı' : 'Son başvuru'} · {date(item.deadline)}</span>}
+        {hasClosed(item,new Date()) ? 'Süre doldu' : days === 0 ? 'Son gün' : days <= 7 ? days + ' gün kaldı' : 'Son başvuru'} · {date(item.deadline)} {item.recruitment?.deadlineTime}</span>}
+      {item.recruitment?.examOn && <span>Sınav · {date(item.recruitment.examOn)}</span>}
       {item.status === 'INTERVIEW' && item.interviewOn && <span>Görüşme · {date(item.interviewOn)}</span>}
       {item.appliedOn && <span>Başvuru · {date(item.appliedOn)}</span>}
     </div>
@@ -36,6 +40,11 @@ function ApplicationCard({ item, edit, move, busy }: {
 }
 
 export default function Applications() {
+  const [,tick] = useState(0)
+  useEffect(()=>{
+    const timer = window.setInterval(()=>tick(n=>n+1),30000)
+    return ()=>clearInterval(timer)
+  },[])
   const [board,setBoard] = useState<Board>()
   const [editor,setEditor] = useState<Editor>()
   const [error,setError] = useState('')
@@ -46,6 +55,7 @@ export default function Applications() {
   const [search,setSearch] = useState('')
   const [status,setStatus] = useState('')
   const [source,setSource] = useState('')
+  const [calendar,setCalendar] = useState(location.hash==='#calendar')
   const [list,setList] = useState(() => window.matchMedia('(max-width: 760px)').matches)
   const csrf = useRef('')
   const owner = useRef('')
@@ -87,6 +97,13 @@ export default function Applications() {
       owner.current = account.id
       csrf.current = session.csrfToken
       setBoard(data)
+      const target = new URLSearchParams(location.search).get('record')
+      if (target) {
+        history.replaceState(null,'','/applications')
+        const item = data.items.find(entry=>entry.id===target)
+        if (item) void act(item)
+        else setNotice('Takip kaydı bulunamadı.')
+      }
       timer = window.setTimeout(expire, session.timeoutSeconds * 1000)
       if (job) {
         const existing = data.items.find(item => item.jobId === job)
@@ -173,13 +190,15 @@ export default function Applications() {
                 <option value="">Tüm kayıtlar</option><option value="personal">Kişisel</option><option value="demo">Demo</option>
               </select>
               <div role="group" aria-label="Görünüm">
-                <button aria-pressed={!list} onClick={() => setList(false)}><Icon name="board" />Pano</button>
-                <button aria-pressed={list} onClick={() => setList(true)}><Icon name="filters" />Liste</button>
+                <button aria-pressed={!calendar && !list} onClick={() => {setCalendar(false);setList(false)}}><Icon name="board" />Pano</button>
+                <button aria-pressed={!calendar && list} onClick={() => {setCalendar(false);setList(true)}}><Icon name="filters" />Liste</button>
+                <button aria-pressed={calendar} onClick={()=>setCalendar(true)}>Takvim</button>
               </div>
             </div>
             {!items.length ? <p className="tracker-info">Eşleşen kayıt yok. <button onClick={() => {
               setSearch(''); setStatus(''); setSource('')
             }}>Filtreleri temizle</button></p>
+              : calendar ? <ApplicationCalendar items={items} busy={busy} edit={item=>void act(item)}/>
               : list ? <div className="tracker-list">{items.map(card)}</div>
               : <div className="tracker-board">{statuses.filter(key => !status || key === status).map(key => {
                 const group = items.filter(item => item.status === key)

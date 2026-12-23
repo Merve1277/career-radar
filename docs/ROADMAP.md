@@ -68,7 +68,11 @@ M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıy�
 
 Öncelik Türkiye’deki teknoloji şirketleri, bankalar, kamu personel alımları, savunma sanayii, staj ve yeni mezun programlarıdır. Önce doğrudan işveren akışları, resmî API ve lisanslı duyuru kanallarını incele. Erişim, önbellek, kalıcı saklama, gösterim, bildirim, atıf, maliyet ve iptal koşullarını kaynak bazında kanıtla. Yazılı izin gerekenleri ayrı tut. Araştırma canlı erişim onayı değildir.
 
-## M5.3 — Yetkili kaynakların eklenmesi ve izleme güvenilirliği
+## M5.3 — Türkiye için kişisel kariyer yönetimi
+
+Mevcut takip panosu, liste ve takvim ortak kayıtları kullanır. Kamu, banka, savunma ve özel sektör alımlarında koşullar, kesin kapanış saati, sınav ve görüşmeler kullanıcı tarafından girilir. Hesaba özel uygulama içi hatırlatmalar, [aktarım şartnamesi](AUTHORIZED_FEED_ONBOARDING.md) ve [izin talebi taslakları](PERMISSION_REQUESTS.md) bu aşamadadır.
+
+### İzne bağlı paralel kaynak çalışması
 
 İzinli ikinci kaynağı izole pilot, kapanış doğrulaması ve tekrarlı çalışma ölçümleriyle değerlendir. Türkiye kapsamını kıdem, staj, şehir ve kaynak bazında ölç.
 

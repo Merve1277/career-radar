@@ -558,4 +558,74 @@ class IdentityIntegrationTest {
         assertThat(after.get("items").size()).isOne();
         assertThat(after.at("/items/0/availability").asString()).isEqualTo("CLOSED");
     }
+    @Test void recruitmentDatesAndPrivateReminderLifecycle() throws Exception {
+        var first = browser();
+        var second = browser();
+        login(first, UUID.randomUUID().toString(), true);
+        login(second, UUID.randomUUID().toString(), true);
+        String token = field(first,"/api/v1/session","csrfToken");
+        String other = field(second,"/api/v1/session","csrfToken");
+        var handler = HttpResponse.BodyHandlers.ofString();
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Istanbul"));
+        String body = """
+            {"company":"Fixture","position":"Test","status":"PLANNED","deadline":"%s","interviewOn":"%s",
+             "recruitment":{"category":"PUBLIC","quota":2,"opensOn":"%s","deadlineTime":"15:30",
+              "applicationUrl":"https://example.org/apply","examOn":"%s","minimumScore":72.5,"codes":"4531",
+              "remindWeek":true,"remindThree":true,"remindOne":true}}
+            """.formatted(today.plusDays(7),today.plusDays(1),today,today.plusDays(3));
+        for (String invalid : java.util.List.of(body.replace("15:30","24:00"),body.replace("72.5","101"),
+                body.replace("https:","http:"),body.replace("PUBLIC","OTHER"),
+                body.replace(today.toString(), today.plusDays(8).toString()))) {
+            assertThat(first.send(tracking("POST","",token,invalid),handler).statusCode()).isEqualTo(400);
+        }
+        var created = first.send(tracking("POST","",token,body),handler);
+        assertThat(created.statusCode()).isEqualTo(201);
+        String id = JSON.readTree(created.body()).get("id").asString();
+        assertThat(request(first, APPS+"/"+id,null).body()).contains("4531","15:30","72.5");
+        assertThat(request(second, APPS+"/"+id,null).statusCode()).isEqualTo(404);
+        var inbox = JSON.readTree(request(first,NOTICES,null).body());
+        assertThat(inbox.get("unread").asInt()).isEqualTo(3);
+        assertThat(inbox.toString()).contains("EXAM","DEADLINE","INTERVIEW").doesNotContain("4531");
+        String read = "/"+inbox.get("items").get(0).get("id").asString()+"/read";
+        assertThat(preference(second,read,other,"{}")).isEqualTo(404);
+        assertThat(preference(first,read,null,"{}")).isEqualTo(403);
+        assertThat(preference(first,read,token,"{}")).isEqualTo(204);
+        assertThat(request(second, NOTICES+"/unread",null).body()).isEqualTo("0");
+        String edit = body.replaceFirst("[{]", "{\"version\":0,");
+        assertThat(first.send(tracking("PUT","/"+id,token,edit),handler).statusCode()).isEqualTo(200);
+        assertThat(request(first, NOTICES+"/unread",null).body()).isEqualTo("2");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM application_reminders WHERE application_id=?",
+                Integer.class,UUID.fromString(id))).isEqualTo(6);
+        assertThat(first.send(tracking("PATCH","/"+id+"/status",token,
+                "{\"version\":1,\"status\":\"WITHDRAWN\"}"),handler).statusCode()).isEqualTo(200);
+        assertThat(request(first, NOTICES+"/unread",null).body()).isEqualTo("0");
+    }
+    @Test void editingDeadlineReplansOnlyFutureRemindersAndAllowsClearingUnknowns() throws Exception {
+        var client = browser();
+        login(client,UUID.randomUUID().toString(),true);
+        String token = field(client,"/api/v1/session","csrfToken");
+        var handler = HttpResponse.BodyHandlers.ofString();
+        var tomorrow = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Istanbul")).plusDays(1);
+        String plan = """
+            {"company":"Fixture","position":"Engineer","status":"PLANNED","deadline":"%s",
+             "recruitment":{"remindOne":true,"deadlineTime":"11:15"}}
+            """.formatted(tomorrow);
+        var created = client.send(tracking("POST","",token,plan),handler);
+        var id = JSON.readTree(created.body()).get("id").asString();
+        assertThat(request(client, NOTICES+"/unread",null).body()).isEqualTo("1");
+        String later = plan.replace(tomorrow.toString(),tomorrow.plusDays(4).toString())
+                .replaceFirst("[{]", "{\"version\":0,");
+        assertThat(client.send(tracking("PUT","/"+id,token,later),handler).statusCode()).isEqualTo(200);
+        assertThat(request(client, NOTICES+"/unread",null).body()).isEqualTo("0");
+        assertThat(jdbc.queryForObject("""
+                SELECT (due_at AT TIME ZONE 'Europe/Istanbul')::time = time '00:00'
+                FROM application_reminders WHERE application_id=?
+                """,Boolean.class,UUID.fromString(id))).isTrue();
+        String clear = PLAN.replace("}",",\"version\":1,\"recruitment\":{}}");
+        var saved = client.send(tracking("PUT","/"+id,token,clear),handler);
+        assertThat(saved.statusCode()).isEqualTo(200);
+        assertThat(JSON.readTree(saved.body()).get("recruitment").get("deadlineTime").isNull()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM application_reminders WHERE application_id=?",
+                Integer.class,UUID.fromString(id))).isZero();
+    }
 }

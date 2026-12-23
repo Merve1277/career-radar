@@ -150,3 +150,20 @@ company 160 ve position 200 karaktere kadar zorunlu metinlerdir. city 80, notes 
 Tarihler YYYY-MM-DD biçimindedir. appliedOn İstanbul gününe göre gelecekte olamaz. Her iki tarih girilmişse interviewOn, appliedOn öncesinde olamaz. Durum veya ilan geçerlilik süresi tarih alanlarını doldurmaz. PLANNED, APPLIED, INTERVIEW, OFFER, REJECTED ve WITHDRAWN arasında geçiş serbesttir.
 
 Hatalı alanlar 400, eksik oturum 401, geçersiz CSRF 403, bulunmayan veya başkasına ait kayıt 404, eski sürüm veya yinelenen kayıt 409 döndürür. Çakışmada kaydı yeniden okuyun. Liste bu aşamada sayfalanmaz. Arama ve filtreler tarayıcıda çalışır.
+
+## M5.3 — Kişisel takip ve takvim
+
+Mevcut /api/v1/me/applications POST, PUT, liste ve ayrıntı yanıtlarında recruitment nesnesi kullanılır. company kurum, officialUrl doğrulanmamış duyuru adresi, deadline Türkiye takvimindeki son gündür. Diğer eski alan ve sürüm kuralları korunur. PUT içinde recruitment verilmezse ayrıntılar korunur, boş nesne verilirse temizlenir. Son günü kaldırmak için saati de temizleyin.
+
+|Alanlar|Sözleşme|
+|---|---|
+|category|PUBLIC, BANK, DEFENSE, PRIVATE veya null|
+|applicationUrl, quota|HTTPS, en çok 2048 karakter ve 1–1000000 arası kontenjan|
+|employmentType, recruitmentType|100 ve 120 karakter|
+|opensOn, examOn, deadlineTime|YYYY-MM-DD ve HH:mm. Saat için son gün gerekli. Açılış başvuru ve kapanıştan sonra olamaz.|
+|kpssType, kpssYear, minimumScore|32 karakter, 2000–9999, 0–100. Bilinmeyenler null.|
+|education, degrees, codes|250, 1000, 500 karakter. Kodlar metin olarak korunur.|
+|requirements, documents|Ayrı ayrı 2000 karakter. Yalnız metin.|
+|remindWeek, remindThree, remindOne|7, 3, 1 takvim günü. Seçilmeyen tercihler kapalı.|
+
+GET /api/v1/me/notifications ve /unread yerel katalog kapalıyken de kişisel hatırlatmaları döndürür. catalogEnabled yalnızca Jobicy bölümünü kontrol eder. Hatırlatmalar için jobId boş, applicationId doludur. availability alanı DEADLINE, EXAM veya INTERVIEW, eventDate etkinlik günü, deadlineTime biliniyorsa kapanış saati, leadDays seçili farktır. demo bayrağı korunur. PUT /api/v1/me/notifications/{id}/read aynı oturum ve CSRF doğrulamasına tabidir. Henüz görünmeyen veya başka hesaba ait kimlik 404 döner. İlan tercihleri kişisel takvimden bağımsızdır.
