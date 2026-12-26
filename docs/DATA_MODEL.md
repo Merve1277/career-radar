@@ -84,3 +84,7 @@ V15 jobicy_head_at ile ek tur sırasında ilk sayfanın normal kontrol zamanın�
 applications tablosunda [API alanlarına](API_DESIGN.md) karşılık gelen isteğe bağlı alım koşulları bulunur. Başvuru geçmişi ve iyimser sürüm denetimi değişmedi. Planlama tetikleyicisi aynı işlemde application_reminders satırlarını günceller. Hesap ve kayıt ikilisi bileşik yabancı anahtardır. Kayıt silinirse hatırlatmalar da silinir. Kayıt, olay türü, gün ve hatırlatma farkı benzersizdir. Tarihi aynı kalan olay için okundu bilgisi korunur.
 
 Görünürlük anı ilgili günün Europe/Istanbul gece yarısıdır. O gün sonradan kurulan hatırlatma kaydedildiğinde görünür. Geçmiş günlere bildirim üretilmez. Gelecek bildirimler due_at değerine kadar sayılmaz. Son başvuru yalnız PLANNED, sınav ve görüşme PLANNED, APPLIED ve INTERVIEW için geçerlidir. Tarih veya tercih kaldırıldığında, tarih değiştiğinde ya da takip sona erdiğinde ilgili eski bildirimler de kaldırılır. Bunlar kalıcı denetim geçmişi değildir. Ayrı bir canlı kaynak zamanlayıcısı gerekmez.
+
+## V17 — Özel profil ve bildirim tercihi
+
+career_profiles.profile alanına [isteğe bağlı ek alanlar](API_DESIGN.md) ve sınırlar eklendi. Eski profiller okunurken eksik alanlar boş döner. monitoring_preferences.relevant_only varsayılan false değerini alır. Yeni ilan olayı eşitleme işlemi içinde işlenir. Eşleştirme için ek kişisel veri kopyası veya puan tablosu tutulmaz. opportunity_notifications benzersizliği ve application_reminders bağımsızlığı korunur.

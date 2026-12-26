@@ -12,6 +12,12 @@ export interface CareerProfile {
   industries: string[]
   employmentTypes: string[]
   workModes: string[]
+  degree: string
+  kpssType: string
+  kpssYear: string
+  kpssScore: string
+  languageExams: string[]
+  qualificationCodes: string[]
 }
 
 export class InvalidProfile extends Error {}

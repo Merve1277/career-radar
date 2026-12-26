@@ -628,4 +628,58 @@ class IdentityIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM application_reminders WHERE application_id=?",
                 Integer.class,UUID.fromString(id))).isZero();
     }
+    @Test void matchesAreScopedAndUncertainResultsRemainVisible() throws Exception {
+        String path = "/api/v1/me/matches";
+        var a = browser();
+        var b = browser();
+        assertThat(request(a,path,null).statusCode()).isEqualTo(401);
+        login(a,UUID.randomUUID().toString(),true);
+        login(b,UUID.randomUUID().toString(),true);
+        var token = field(a,"/api/v1/session","csrfToken");
+        String profile = """
+                {"kpssType":"P3","kpssScore":"75,50","kpssYear":"2024","qualificationCodes":["4531"],
+                "degree":"Bilgisayar Mühendisliği","languageExams":["Synthetic Exam"],"skills":["Java"]}
+                """;
+        assertThat(put(a,token,profile.replace("75,50","101")).statusCode()).isEqualTo(400);
+        assertThat(put(a,token,profile).statusCode()).isEqualTo(200);
+        assertThat(request(b,PROFILE,null).body()).doesNotContain("Synthetic Exam");
+        String manual = """
+            {"company":"Fixture54","position":"Java Developer","status":"PLANNED","notes":"private note",
+             "recruitment":{"category":"PUBLIC","codes":"4531","kpssType":"P3","kpssYear":2024,"minimumScore":75.5}}
+            """;
+        var handler = HttpResponse.BodyHandlers.ofString();
+        assertThat(a.send(tracking("POST","",token,manual),handler).statusCode()).isEqualTo(201);
+        assertThat(a.send(tracking("POST","",token,PLAN.replace("Synthetic","Uncertain54")),handler).statusCode()).isEqualTo(201);
+        assertThat(a.send(tracking("POST","",token,PLAN.replace("}",",\"demo\":true}")),handler).statusCode()).isEqualTo(201);
+        var matches = request(a,path,null);
+        assertThat(matches.statusCode()).isEqualTo(200);
+        assertThat(matches.body()).contains("MANUAL","Fixture54","DEMO","Uncertain54","tabanı karşılanıyor")
+                .doesNotContain("private note","Synthetic Exam");
+        assertThat(request(b,path,null).body()).doesNotContain("Fixture54","Uncertain54");
+    }
+
+    @Test void optionalRelevantNotificationsUseEachProfileWithoutMovingBaseline() throws Exception {
+        var a = browser();
+        var b = browser();
+        login(a,UUID.randomUUID().toString(),true);
+        login(b,UUID.randomUUID().toString(),true);
+        for (var user : java.util.List.of(a,b)) {
+            var token = field(user,"/api/v1/session","csrfToken");
+            assertThat(put(user,token,user==a?"{\"skills\":[\"Node.js\"]}":"{\"skills\":[\"Rust\"]}").statusCode()).isEqualTo(200);
+            assertThat(preference(user,"/preferences",token,"{\"enabled\":true}")).isEqualTo(204);
+            var before = field(user,NOTICES,"baseline");
+            assertThat(preference(user,"/preferences",token,"{\"enabled\":true,\"relevantOnly\":true}")).isEqualTo(204);
+            assertThat(field(user,NOTICES,"baseline")).isEqualTo(before);
+        }
+        String key = Long.toString(System.currentTimeMillis());
+        var job = new com.careerradar.catalog.JobNormalizer().normalizeSearchResult(
+                new com.careerradar.catalog.IncomingJob(key,"NodeJS Developer","Example",null,null,
+                com.careerradar.catalog.WorkMode.REMOTE,java.util.List.of(),null,Instant.now(),null));
+        var row = new com.careerradar.catalog.JobicyCatalog.Record(job,"https://jobicy.com/jobs/"+key+"-fixture",
+                "Europe","Offline fixture","junior","full-time","UNCONFIRMED","ACTIVE");
+        for (int i=0;i<2;i++) live.synchronize(java.util.List.of(row),Map.of(Long.valueOf(key),"ACTIVE"),Instant.now());
+        assertThat(request(a,NOTICES+"/unread",null).body()).isEqualTo("1");
+        assertThat(request(b,NOTICES+"/unread",null).body()).isEqualTo("0");
+        assertThat(request(b,"/api/v1/me/matches",null).body()).contains("NodeJS Developer","Türkiye’den");
+    }
 }

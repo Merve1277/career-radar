@@ -15,11 +15,14 @@ public class JobicyCatalog {
     public record Record(NormalizedJob job, String url, String region, String description, String levels,
                          String types, String eligibility, String availability) {}
 
+    public record Discovered(UUID id, Instant checkedAt) {}
+    private final org.springframework.context.ApplicationEventPublisher events;
     private final LocalCatalog local;
     private final JdbcTemplate jdbc;
     private final SourceRegistry registry;
 
-    JobicyCatalog(LocalCatalog local, JdbcTemplate jdbc, SourceRegistry registry) {
+    JobicyCatalog(LocalCatalog local, JdbcTemplate jdbc, SourceRegistry registry, org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
         this.local = local;
         this.jdbc = jdbc;
         this.registry = registry;
@@ -122,14 +125,12 @@ public class JobicyCatalog {
         int updated = 0;
         for (var item : after.entrySet()) {
             if (!before.containsKey(item.getKey())) {
-                jdbc.update("""
-                    INSERT INTO opportunity_notifications(account_id,job_id)
-                    SELECT p.account_id,l.job_id FROM monitoring_preferences p CROSS JOIN listings l
-                    WHERE p.enabled AND l.source_id=? AND l.external_id=? AND NOT l.is_demo AND l.active
-                    AND l.availability='ACTIVE' AND l.posted_at > p.baseline AND l.posted_at <= ?
-                    AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())
-                    ON CONFLICT(account_id,job_id) DO NOTHING
-                    """, source.id(), item.getKey(), stamp);
+                jdbc.queryForList("""
+                    SELECT job_id FROM listings WHERE source_id=? AND external_id=? AND NOT is_demo
+                    AND active AND availability='ACTIVE' AND posted_at<=?
+                    AND (expires_at IS NULL OR expires_at>clock_timestamp())
+                    """, UUID.class, source.id(), item.getKey(), stamp)
+                    .forEach(id -> events.publishEvent(new Discovered(id, time)));
             } else if (!item.getValue().equals(before.get(item.getKey()))) updated++;
         }
         return new Changes(after.size()-before.size(), updated,

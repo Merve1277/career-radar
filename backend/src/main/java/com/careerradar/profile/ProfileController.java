@@ -22,8 +22,10 @@ class ProfileController {
     private final JdbcTemplate jdbc;
     private final JobNormalizer normalizer;
     private final JsonMapper json;
+    private final ProfileReader reader;
 
-    ProfileController(JdbcTemplate jdbc, JobNormalizer normalizer, JsonMapper json) {
+    ProfileController(JdbcTemplate jdbc, JobNormalizer normalizer, JsonMapper json, ProfileReader reader) {
+        this.reader = reader;
         this.jdbc = jdbc;
         this.normalizer = normalizer;
         this.json = json;
@@ -31,9 +33,7 @@ class ProfileController {
 
     @GetMapping
     CareerProfile get(@AuthenticationPrincipal UUID account) {
-        return jdbc.query("SELECT profile FROM career_profiles WHERE account_id = ?",
-                (row, i) -> json.readValue(row.getString(1), CareerProfile.class), account)
-                .stream().findFirst().orElseGet(() -> CareerProfile.parse(json.createObjectNode(), normalizer));
+        return reader.read(account);
     }
 
     @PutMapping

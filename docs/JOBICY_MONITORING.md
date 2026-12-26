@@ -48,3 +48,7 @@ WHERE s.code='JOBICY' ORDER BY r.started_at DESC LIMIT 5;
 [Jobicy sözleşmesi](https://jobicy.com/jobs-rss-feed) devam anahtarını 24 saatle sınırlar. İlk sayfa varsayılan altı saatlik yerini korur. Türkiye konumu başarılı doğrulama sonrasında aynı süreçte 23 saat önbellekte kalır. Yeniden başlatmada tekrar doğrulanır.
 
 Günün kalan ilk sayfa turları için üçer istek ayrıldıktan sonra üç istek daha varsa beş dakika sonra tek ek tur planlanır. V15 normal tur zamanını jobicy_head_at alanında korur. Devam için yerel üst sınır 30 dakika. UTC gün değişimi, yaklaşan ana tur veya süre aşımında ilk sayfa tercih edilir. Ek tur sonrası engelleme süresine uyulur. Her tur en fazla 20 ilan ve üç istek kullanır. Varsayılan 12 istek/gün, 61 saniye ara ve toplu durum kontrolü değişmez. İkinci sayfa garanti edilmez, üçüncü sayfa okunmaz. Görünmeme kapanış değildir.
+
+### M5.4 kontrolü · 23 Aralık 2026
+
+[Sağlayıcının API belgesi](https://jobicy.com/jobs-rss-feed) ortak IP başına saniyede 30 istek, önbellekleme, 429 yanıtında Retry-After ve ilk sorgudan itibaren 24 saatlik imleç süresi belirtiyor. Yerel 61 saniye aralık, varsayılan günlük 12 istek, tur başına en fazla üç istek ve 30 dakikalık devam sınırı korundu. Eşleştirme ek HTTP isteği üretmez. Yeni canlı çalışma başlatılmadı. Bu kontrol dağıtım veya ek kullanım izni değildir.

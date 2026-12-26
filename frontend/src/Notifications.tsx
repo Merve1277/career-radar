@@ -77,6 +77,12 @@ export default function Notifications() {
               aria-label="Yeni ilan bildirimleri" onChange={e => void change(setPreference(e.target.checked,session.csrfToken))} />
               {data.enabled ? 'Açık' : 'Kapalı'}</label>
           </div>
+          {data.enabled && <div className="preference"><div><h2>Yalnızca ilgili fırsatlar</h2>
+            <p>Hedef rolünle veya bir becerinle örtüşen yeni ilanlar için bildirim al. Profilin boşsa bildirim gelmez.
+              Diğer ilanlar <a href="/matches">Sana Özel</a> sayfasında kalır.</p></div>
+            <label><input type="checkbox" aria-label="Yalnızca ilgili fırsatlar" checked={data.relevantOnly}
+              disabled={pending} onChange={e=>void change(setPreference(true,session.csrfToken,e.target.checked))}/>
+              {data.relevantOnly?'Açık':'Kapalı'}</label></div>}
           <SyncPanel /></>}
           <div className="dashboard-heading"><h2 aria-live="polite">Geçmiş · {data.unread} okunmamış</h2>
             <button onClick={() => refresh(n=>n+1)}>Yenile</button></div>

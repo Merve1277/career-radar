@@ -28,6 +28,7 @@ export interface Notice {
 
 export interface Inbox {
   catalogEnabled: boolean
+  relevantOnly: boolean
   enabled: boolean
   baseline: string | null
   unread: number
@@ -49,8 +50,8 @@ async function call(path: string, signal?: AbortSignal, csrf?: string, body?: ob
 export const monitoring = (signal: AbortSignal): Promise<Sync> => call('monitoring', signal)
 export const inbox = (page: number, signal: AbortSignal): Promise<Inbox> =>
   call('me/notifications?page=' + page, signal)
-export const setPreference = (enabled: boolean, csrf: string) =>
-  call('me/notifications/preferences', undefined, csrf, { enabled })
+export const setPreference = (enabled: boolean, csrf: string, relevantOnly?: boolean) =>
+  call('me/notifications/preferences', undefined, csrf, { enabled, relevantOnly })
 export const markRead = (id: string, csrf: string) =>
   call('me/notifications/' + encodeURIComponent(id) + '/read', undefined, csrf)
 export const unreadCount = (signal: AbortSignal): Promise<number> => call('me/notifications/unread', signal)

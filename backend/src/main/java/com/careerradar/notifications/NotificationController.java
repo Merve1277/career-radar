@@ -23,11 +23,11 @@ class NotificationController {
         this.catalog = catalog;
     }
 
-    record Preference(Boolean enabled) {}
+    record Preference(Boolean enabled, Boolean relevantOnly) {}
     record Notice(UUID id, UUID jobId, String title, String company, String availability,
                   Instant createdAt, boolean read, UUID applicationId, String eventDate,
                   String deadlineTime, Integer leadDays, boolean demo) {}
-    record Inbox(boolean enabled, Instant baseline, long unread, List<Notice> items, boolean hasMore, boolean catalogEnabled) {}
+    record Inbox(boolean enabled, Instant baseline, long unread, List<Notice> items, boolean hasMore, boolean catalogEnabled, boolean relevantOnly) {}
 
     @GetMapping("/notifications")
     String page() { return "forward:/index.html"; }
@@ -80,7 +80,10 @@ class NotificationController {
                         r.getTimestamp("read_at") != null, r.getObject("application_id",UUID.class),
                         r.getString("event_date"),r.getString("deadline_time"),r.getObject("lead_days",Integer.class),
                         r.getBoolean("demo")), account, local, account, page*20);
-        return new Inbox(baseline.isPresent(), baseline.orElse(null), unread, rows.stream().limit(20).toList(), rows.size()>20, local);
+        boolean relevant = Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM monitoring_preferences WHERE account_id=? AND relevant_only)",
+                Boolean.class, account));
+        return new Inbox(baseline.isPresent(), baseline.orElse(null), unread, rows.stream().limit(20).toList(), rows.size()>20, local, relevant);
     }
 
     @PutMapping("/api/v1/me/notifications/preferences")
@@ -89,10 +92,12 @@ class NotificationController {
         requireLocal();
         if (preference.enabled()==null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         jdbc.update("""
-            INSERT INTO monitoring_preferences(account_id,enabled) VALUES (?,?)
-            ON CONFLICT(account_id) DO UPDATE SET enabled=excluded.enabled,baseline=clock_timestamp()
-            WHERE monitoring_preferences.enabled IS DISTINCT FROM excluded.enabled
-            """, account, preference.enabled());
+            INSERT INTO monitoring_preferences(account_id,enabled,relevant_only) VALUES (?,?,coalesce(?,false))
+            ON CONFLICT(account_id) DO UPDATE SET enabled=excluded.enabled,
+                relevant_only=coalesce(?,monitoring_preferences.relevant_only),
+                baseline=CASE WHEN monitoring_preferences.enabled IS DISTINCT FROM excluded.enabled
+                    THEN clock_timestamp() ELSE monitoring_preferences.baseline END
+            """, account, preference.enabled(), preference.relevantOnly(), preference.relevantOnly());
     }
 
     @PutMapping("/api/v1/me/notifications/{id}/read")

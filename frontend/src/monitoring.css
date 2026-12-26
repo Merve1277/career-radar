@@ -21,3 +21,4 @@
   .sync-strip strong { font-size:14px; }
   .inbox .preference, .opportunity { flex-direction:column; align-items:flex-start; gap:8px; }
 }
+.inbox .preference label {flex-shrink:0;white-space:nowrap}

@@ -1,6 +1,6 @@
 # Uygulama yol haritası
 
-> **M5.1** — M5.1 yerel izlemenin ardından Türkiye kaynak kapsamı gelir. Gelişmiş eşleştirme M5.4 aşamasına taşındı.
+> **M5.4** — Kişiselleştirilmiş karşılaştırma mevcut kaynaklarla çalışır. İlave kaynaklar için ayrı izin gerekir.
 
 > **M5.0.2** — [M5.0.2 yerel Jobicy kataloğu](LOCAL_LIVE_CATALOG.md) uygulandı. Genel yayın ve otomatik takip ayrıca onay gerektirir.
 
@@ -78,7 +78,7 @@ Mevcut takip panosu, liste ve takvim ortak kayıtları kullanır. Kamu, banka, s
 
 ## M5.4 — Kişiselleştirilmiş eşleştirme
 
-Yeterli kaynak kapsamı ve izleme güvenilirliği sağlandıktan sonra açıklanabilir eşleştirmeyi değerlendir. Profil tercihlerini dışarı gönderme. Eksik veriden puan uydurma. İzin geri çekildiğinde sonuçları kaldır.
+[Sana Özel](MATCHING.md) hesap içi, deterministik karşılaştırma ve seçime bağlı ilgili ilan bildirimlerini kapsar. Otomatik ve elle eklenen fırsatlar ile kişisel demo kayıtları ayrıdır. Eksik bilgiler doğrulamaya bırakılır. Yeni canlı sağlayıcı, haricî model ve otomatik başvuru kapsam dışıdır.
 
 ## M6 — Üretime dağıtım
 

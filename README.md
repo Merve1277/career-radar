@@ -226,3 +226,11 @@ Yukarıdaki tam regresyon ve üretim derleme komutları bu kapsamı da içerir. 
 [Veri aktarım şartnamesi](docs/AUTHORIZED_FEED_ONBOARDING.md) · [Gönderilmemiş izin taslakları](docs/PERMISSION_REQUESTS.md)
 
 [Takvim](docs/screenshots/m53/calendar-1440.png) · [Tablet](docs/screenshots/m53/calendar-768.png) · [Mobil](docs/screenshots/m53/calendar-390.png) · [Hatırlatmalar](docs/screenshots/m53/reminders.png) · [Bildirim kutusu](docs/screenshots/m53/inbox.png)
+
+## M5.4 — Sana Özel
+
+Oturum açın, /profile üzerinde tercih ve becerilerinizi kaydedin. /matches üzerinde aktif Jobicy ilanları, planlanan manuel fırsatlar ve kişisel demo örnekleri ayrı gruplardadır. İlan başlığı ayrıntıyı açar. Karşılaştırmayı incele bağlantısından tercih farklarına ve kontrol edilecek koşullara bakın. Kayıt oluşturmak veya karşılaştırmak başvuru göndermez.
+
+Bildirimler sayfasında yerel katalog mevcutsa yeni ilanları açtıktan sonra Yalnızca ilgili fırsatlar seçilebilir. Filtre takvim hatırlatmalarını değiştirmez. Canlı eşitleme varsayılan olarak kapalı kalır.
+
+[Karşılaştırma kuralları ve örnekler](docs/MATCHING.md) · [Masaüstü](docs/screenshots/m54/matches-1440.png) · [Tablet](docs/screenshots/m54/matches-768.png) · [Mobil](docs/screenshots/m54/matches-390.png)

@@ -4,6 +4,7 @@ import { unreadCount } from './monitoringApi'
 import { useEffect, useRef, useState } from 'react'
 
 const paths = {
+  target: 'M12 2a10 10 0 1 0 10 10 M12 7a5 5 0 1 0 5 5 M12 12l9-9 M17 3h4v4',
   bell: 'M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
   board: 'M3 4h18v16H3z M9 4v16 M15 4v16 M3 10h6 M9 15h6 M15 12h6',
   account: 'M17 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M3 22a9 8 0 0 1 18 0',
@@ -45,6 +46,7 @@ function IdentityLink({ current }: { current: string }) {
     return () => { clearInterval(timer); controller.abort(); window.removeEventListener('inbox-change',load) }
   },[signedIn])
   return <>
+    {signedIn && <a href="/matches" aria-current={current==='matches'?'page':undefined}><Icon name="target" />Sana Özel</a>}
     {signedIn && unread !== undefined && <a href="/notifications" aria-current={current === 'notifications' ? 'page' : undefined}>
       <Icon name="bell" />Bildirimler{unread>0 && <span aria-label={unread+' okunmamış'}>({unread})</span>}</a>}
     {signedIn && <a href="/saved-jobs" aria-current={current === 'saved-jobs' ? 'page' : undefined}>
@@ -61,7 +63,7 @@ const sections = [
   ['sources', 'sources', 'Kaynak rehberi'],
 ] as const
 
-export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sources' | 'account' | 'saved-jobs' | 'applications' | 'notifications' }) {
+export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sources' | 'account' | 'saved-jobs' | 'applications' | 'notifications' | 'matches' }) {
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   return <header className="rail" onKeyDown={event => {

@@ -167,3 +167,11 @@ Mevcut /api/v1/me/applications POST, PUT, liste ve ayrıntı yanıtlarında recr
 |remindWeek, remindThree, remindOne|7, 3, 1 takvim günü. Seçilmeyen tercihler kapalı.|
 
 GET /api/v1/me/notifications ve /unread yerel katalog kapalıyken de kişisel hatırlatmaları döndürür. catalogEnabled yalnızca Jobicy bölümünü kontrol eder. Hatırlatmalar için jobId boş, applicationId doludur. availability alanı DEADLINE, EXAM veya INTERVIEW, eventDate etkinlik günü, deadlineTime biliniyorsa kapanış saati, leadDays seçili farktır. demo bayrağı korunur. PUT /api/v1/me/notifications/{id}/read aynı oturum ve CSRF doğrulamasına tabidir. Henüz görünmeyen veya başka hesaba ait kimlik 404 döner. İlan tercihleri kişisel takvimden bağımsızdır.
+
+## M5.4 — Profil karşılaştırması
+
+GET ve PUT /api/v1/me/profile tam profil sözleşmesine degree (160), kpssType (32), kpssYear (dört basamak), kpssScore (0–100, virgül veya nokta, en çok 10 ondalık) metin alanları ile languageExams (10 × 80) ve qualificationCodes (10 × 32) dizileri eklenir. Bilinmeyen değerler boş metin veya dizidir. Puanın dönen ondalık ayracı noktadır. Kodlarda harf, rakam, nokta ve tire geçerlidir.
+
+GET /api/v1/me/matches oturum gerektirir. İstemciden hesap kimliği almaz. Sonuç dizisinde id, source (JOBICY, MANUAL, DEMO), title, company, city, matching, missing, preferences, differences, satisfied, failed, verify ve relevant döner. JOBICY kimliği iş kaydını, diğerleri takip kaydını gösterir. missing profilde listelenmeyen terimlerdir. relevant bir ilişki sinyalidir, uygunluk kararı değildir. [Açıklama kuralları](MATCHING.md).
+
+GET /api/v1/me/notifications yanıtında relevantOnly bulunur. PUT /api/v1/me/notifications/preferences için enabled zorunlu, relevantOnly isteğe bağlı boolean. Alan gönderilmezse önceki tercih korunur. Filtreyi değiştirmek başlangıcı sıfırlamaz. Tüm yazmalar CSRF korumalıdır.
