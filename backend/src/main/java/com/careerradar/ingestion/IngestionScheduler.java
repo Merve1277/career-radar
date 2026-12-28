@@ -7,11 +7,20 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 class IngestionScheduler {
     private static final Logger LOG = LoggerFactory.getLogger(IngestionScheduler.class);
+    private final JobicyMonitor monitor;
+    private final boolean demos;
     private final SourceRegistry sources;
     private final IngestionService ingestion;
     private final IngestionLeaseService leases;
 
     IngestionScheduler(SourceRegistry sources, IngestionService ingestion, IngestionLeaseService leases) {
+        this(sources, ingestion, leases, null, true);
+    }
+
+    IngestionScheduler(SourceRegistry sources, IngestionService ingestion, IngestionLeaseService leases,
+                       JobicyMonitor monitor, boolean demos) {
+        this.monitor = monitor;
+        this.demos = demos;
         this.sources = sources;
         this.ingestion = ingestion;
         this.leases = leases;
@@ -21,7 +30,10 @@ class IngestionScheduler {
             initialDelayString = "${careerradar.ingestion.scheduler.initial-delay-ms:60000}")
     public void tick() {
         try {
+            if (!demos && !monitor.enabled()) return;
             leases.recoverExpired();
+            if (monitor != null) monitor.tick();
+            if (!demos) return;
             for (var source : sources.findAll()) {
                 if (!source.scheduledIngestionAllowed()) continue;
                 try {

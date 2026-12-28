@@ -2,8 +2,7 @@
 .job-link { display: inline-flex; align-items: center; gap: 10px; }
 .job-link::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
 .job-link svg { flex: none; color: var(--ink); transition: transform 150ms ease; }
-.job-link:focus-visible { outline: none; }
-.job-link:focus-visible::after { outline: 3px solid var(--ink); outline-offset: 2px; }
+.job-link:focus-visible { outline: 3px solid #523987; outline-offset: 3px; border-radius: 4px; }
 .listing:hover, .job-row:hover { background: #f6f2ff; border-color: #bbaae9; }
 .job-link:hover, .back-link:hover, .directory li a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .job-link:hover svg { transform: translateX(3px); }
@@ -65,4 +64,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .job-link svg { transition: none; }
+}
+.provenance .source-visit { display:inline-block; background:var(--plum); color:white; font-weight:600; padding:13px 16px; border-radius:10px; margin:12px 0; }
+.detail-body p { overflow-wrap:anywhere; }
+@media(max-width: 740px) {
+  .detail-body .provenance:has(.source-visit) { grid-row: 1; }
 }

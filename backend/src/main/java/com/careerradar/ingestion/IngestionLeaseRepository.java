@@ -51,6 +51,13 @@ class IngestionLeaseRepository {
                 timestamp(until), lease.sourceId(), lease.runId());
     }
 
+    void reserveSlot(UUID sourceId) {
+        if (jdbc.update("""
+            UPDATE ingestion_source_state SET last_request_at=clock_timestamp()
+            WHERE source_id=? AND (last_request_at IS NULL OR last_request_at <= clock_timestamp()-interval '60 seconds')
+            """, sourceId) != 1) throw new IngestionException(IngestionError.NOT_DUE);
+    }
+
     void reserve(IngestionLease lease, LocalDate date, int attempts, Instant until) {
         jdbc.update("""
                 UPDATE ingestion_source_state SET utc_date = ?, attempt_count = ?, lease_until = ?

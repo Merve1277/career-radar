@@ -43,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "spring.profiles.active=local-live",
         "spring.flyway.default-schema=identity_integration",
         "spring.flyway.schemas=identity_integration",
         "spring.datasource.hikari.connection-init-sql=SET search_path TO identity_integration",
@@ -63,7 +64,7 @@ class IdentityIntegrationTest {
         String token = field(client, "/api/v1/session", "csrfToken");
         assertThat(put(client, token, "{}").statusCode()).isEqualTo(200);
         ingestion.ingest("DEMO_JSON");
-        String job = JSON.readTree(request(client, "/api/v1/jobs", null).body()).get("items").get(0).get("id").asString();
+        String job = JSON.readTree(request(client, "/api/v1/jobs?view=DEMO", null).body()).get("items").get(0).get("id").asString();
         assertThat(client.send(bookmark("PUT", job, token), HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(204);
         var record = client.send(tracking("POST", "", token, PLAN), HttpResponse.BodyHandlers.ofString());
         UUID application = UUID.fromString(JSON.readTree(record.body()).get("id").asString());
@@ -310,7 +311,7 @@ class IdentityIntegrationTest {
         login(first, subject, true);
         login(second, UUID.randomUUID().toString(), true);
         String token = field(first, "/api/v1/session", "csrfToken");
-        var jobs = JSON.readTree(request(first, "/api/v1/jobs", null).body()).get("items");
+        var jobs = JSON.readTree(request(first, "/api/v1/jobs?view=DEMO", null).body()).get("items");
         String id = jobs.get(0).get("id").asString();
         String other = jobs.get(1).get("id").asString();
         var handler = HttpResponse.BodyHandlers.discarding();
@@ -424,7 +425,7 @@ class IdentityIntegrationTest {
             assertThat(client.send(invalid, handler).statusCode()).isEqualTo(400);
         }
         ingestion.ingest("DEMO_JSON");
-        String job = JSON.readTree(request(client, "/api/v1/jobs", null).body()).get("items").get(0).get("id").asString();
+        String job = JSON.readTree(request(client, "/api/v1/jobs?view=DEMO", null).body()).get("items").get(0).get("id").asString();
         var create = tracking("POST", "", token, PLAN.replace("}", ",\"jobId\":\"" + job + "\"}"));
         assertThat(client.send(create, handler).statusCode()).isEqualTo(404);
         assertThat(client.send(bookmark("PUT", job, token), handler).statusCode()).isEqualTo(204);
@@ -460,5 +461,225 @@ class IdentityIntegrationTest {
         assertThat(JSON.readTree(saved.body()).get("demo").asBoolean()).isTrue();
         assertThat(client.send(tracking("PUT", path, token, edit), handler).statusCode()).isEqualTo(409);
         assertThat(JSON.readTree(request(client, APPS, null).body()).get("counts").get("PLANNED").asInt()).isZero();
+    }
+
+    @Autowired com.careerradar.catalog.JobicyCatalog live;
+
+    @Test
+    void realJobSurvivesRefreshAndTrackingSurvivesClosure() throws Exception {
+        var first = browser();
+        var second = browser();
+        login(first, UUID.randomUUID().toString(), true);
+        login(second, UUID.randomUUID().toString(), true);
+        var token = field(first, "/api/v1/session", "csrfToken");
+        var job = new com.careerradar.catalog.JobNormalizer().normalizeSearchResult(
+                new com.careerradar.catalog.IncomingJob("123", "Developer", "Synthetic", null, null,
+                        com.careerradar.catalog.WorkMode.REMOTE, java.util.List.of(), null, Instant.now(), null));
+        java.util.function.Consumer<String> update = state -> live.ingest(java.util.List.of(
+                new com.careerradar.catalog.JobicyCatalog.Record(job, "https://jobicy.com/jobs/123-test",
+                    "Türkiye", "Offline fixture", "senior", "contract", "TURKIYE", state)), Instant.now());
+        update.accept("ACTIVE");
+        var path = "/api/v1/jobs?source=JOBICY&eligibility=TURKIYE";
+        var items = JSON.readTree(request(first, path, null).body()).get("items");
+        assertThat(items.size()).isOne();
+        String id = items.get(0).get("id").asString();
+        update.accept("ACTIVE");
+        live.ingest(java.util.List.of(), Instant.now());
+        assertThat(request(first, path, null).body()).contains(id);
+        assertThat(request(first, "/api/v1/jobs?view=DEMO", null).body()).doesNotContain(id);
+        var handler = HttpResponse.BodyHandlers.ofString();
+        assertThat(first.send(bookmark("PUT", id, token), handler).statusCode()).isEqualTo(204);
+        assertThat(request(second, APPS + "/seed/" + id, null).statusCode()).isEqualTo(404);
+        var body = PLAN.replace("}", ",\"demo\":true,\"jobId\":\"" + id + "\"}");
+        var created = first.send(tracking("POST", "", token, body), handler);
+        assertThat(created.statusCode()).isEqualTo(201);
+        assertThat(JSON.readTree(created.body()).get("demo").asBoolean()).isFalse();
+        for (var state : java.util.List.of("UNKNOWN","CLOSED")) {
+            update.accept(state);
+            assertThat(request(first, "/api/v1/jobs/" + id, null).statusCode()).isEqualTo(404);
+            assertThat(request(first, APPS, null).body()).contains(id);
+            assertThat(request(second, APPS, null).body()).doesNotContain(id);
+        }
+    }
+
+    private static final String NOTICES = "/api/v1/me/notifications";
+
+    private int preference(HttpClient client, String suffix, String csrf, String body) throws Exception {
+        var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + NOTICES + suffix))
+                .header("Content-Type","application/json").PUT(HttpRequest.BodyPublishers.ofString(body));
+        if (csrf != null) builder.header("X-CSRF-TOKEN",csrf);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+
+    @Test void onlyNewVerifiedJobsNotifyOptedInAccountsOnce() throws Exception {
+        var first = browser();
+        var second = browser();
+        assertThat(request(first, NOTICES, null).statusCode()).isEqualTo(401);
+        login(first, UUID.randomUUID().toString(), true);
+        login(second, UUID.randomUUID().toString(), true);
+        var token = field(first,"/api/v1/session","csrfToken");
+        var token2 = field(second,"/api/v1/session","csrfToken");
+        String enable = "{\"enabled\":true}";
+        assertThat(preference(first,"/preferences",null,enable)).isEqualTo(403);
+        assertThat(preference(first,"/preferences",token,enable)).isEqualTo(204);
+        String baseline = field(first,NOTICES,"baseline");
+        assertThat(preference(first,"/preferences",token,enable)).isEqualTo(204);
+        assertThat(field(first,NOTICES,"baseline")).isEqualTo(baseline);
+        ingestion.ingest("DEMO_JSON");
+        long id = System.currentTimeMillis();
+        var published = Instant.now();
+        java.util.function.BiConsumer<Long,Instant> sync = (key,date) -> {
+            var job = new com.careerradar.catalog.JobNormalizer().normalizeSearchResult(
+                    new com.careerradar.catalog.IncomingJob(key.toString(),"Offline test","Example",null,null,
+                        com.careerradar.catalog.WorkMode.REMOTE,java.util.List.of(),null,date,null));
+            var row = new com.careerradar.catalog.JobicyCatalog.Record(job, "https://jobicy.com/jobs/"+key+"-fixture",
+                    "Anywhere","Offline fixture","junior","full-time","WORLDWIDE","ACTIVE");
+            live.synchronize(java.util.List.of(row),Map.of(key,"ACTIVE"),Instant.now());
+        };
+        sync.accept(id-1,published.minusSeconds(3600));
+        assertThat(JSON.readTree(request(first,NOTICES,null).body()).get("unread").asInt()).isZero();
+        sync.accept(id,published);
+        sync.accept(id,published);
+        var inbox = JSON.readTree(request(first,NOTICES,null).body());
+        assertThat(inbox.get("unread").asInt()).isOne();
+        assertThat(inbox.get("items").size()).isOne();
+        assertThat(request(first,NOTICES+"/unread",null).body()).isEqualTo("1");
+        assertThat(request(second,NOTICES+"/unread",null).body()).isEqualTo("0");
+        String item = inbox.at("/items/0/id").asString();
+        assertThat(request(second,NOTICES,null).body()).doesNotContain(item);
+        assertThat(preference(second,"/"+item+"/read",token2,"{}")).isEqualTo(404);
+        assertThat(preference(first,"/"+item+"/read",token,"{}")).isEqualTo(204);
+        assertThat(preference(first,"/"+item+"/read",token,"{}")).isEqualTo(204);
+        assertThat(preference(first,"/preferences",token,"{\"enabled\":false}")).isEqualTo(204);
+        sync.accept(id+1,Instant.now());
+        live.synchronize(java.util.List.of(),Map.of(id,"CLOSED"),Instant.now());
+        var after = JSON.readTree(request(first,NOTICES,null).body());
+        assertThat(after.get("unread").asInt()).isZero();
+        assertThat(after.get("items").size()).isOne();
+        assertThat(after.at("/items/0/availability").asString()).isEqualTo("CLOSED");
+    }
+    @Test void recruitmentDatesAndPrivateReminderLifecycle() throws Exception {
+        var first = browser();
+        var second = browser();
+        login(first, UUID.randomUUID().toString(), true);
+        login(second, UUID.randomUUID().toString(), true);
+        String token = field(first,"/api/v1/session","csrfToken");
+        String other = field(second,"/api/v1/session","csrfToken");
+        var handler = HttpResponse.BodyHandlers.ofString();
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Istanbul"));
+        String body = """
+            {"company":"Fixture","position":"Test","status":"PLANNED","deadline":"%s","interviewOn":"%s",
+             "recruitment":{"category":"PUBLIC","quota":2,"opensOn":"%s","deadlineTime":"15:30",
+              "applicationUrl":"https://example.org/apply","examOn":"%s","minimumScore":72.5,"codes":"4531",
+              "remindWeek":true,"remindThree":true,"remindOne":true}}
+            """.formatted(today.plusDays(7),today.plusDays(1),today,today.plusDays(3));
+        for (String invalid : java.util.List.of(body.replace("15:30","24:00"),body.replace("72.5","101"),
+                body.replace("https:","http:"),body.replace("PUBLIC","OTHER"),
+                body.replace(today.toString(), today.plusDays(8).toString()))) {
+            assertThat(first.send(tracking("POST","",token,invalid),handler).statusCode()).isEqualTo(400);
+        }
+        var created = first.send(tracking("POST","",token,body),handler);
+        assertThat(created.statusCode()).isEqualTo(201);
+        String id = JSON.readTree(created.body()).get("id").asString();
+        assertThat(request(first, APPS+"/"+id,null).body()).contains("4531","15:30","72.5");
+        assertThat(request(second, APPS+"/"+id,null).statusCode()).isEqualTo(404);
+        var inbox = JSON.readTree(request(first,NOTICES,null).body());
+        assertThat(inbox.get("unread").asInt()).isEqualTo(3);
+        assertThat(inbox.toString()).contains("EXAM","DEADLINE","INTERVIEW").doesNotContain("4531");
+        String read = "/"+inbox.get("items").get(0).get("id").asString()+"/read";
+        assertThat(preference(second,read,other,"{}")).isEqualTo(404);
+        assertThat(preference(first,read,null,"{}")).isEqualTo(403);
+        assertThat(preference(first,read,token,"{}")).isEqualTo(204);
+        assertThat(request(second, NOTICES+"/unread",null).body()).isEqualTo("0");
+        String edit = body.replaceFirst("[{]", "{\"version\":0,");
+        assertThat(first.send(tracking("PUT","/"+id,token,edit),handler).statusCode()).isEqualTo(200);
+        assertThat(request(first, NOTICES+"/unread",null).body()).isEqualTo("2");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM application_reminders WHERE application_id=?",
+                Integer.class,UUID.fromString(id))).isEqualTo(6);
+        assertThat(first.send(tracking("PATCH","/"+id+"/status",token,
+                "{\"version\":1,\"status\":\"WITHDRAWN\"}"),handler).statusCode()).isEqualTo(200);
+        assertThat(request(first, NOTICES+"/unread",null).body()).isEqualTo("0");
+    }
+    @Test void editingDeadlineReplansOnlyFutureRemindersAndAllowsClearingUnknowns() throws Exception {
+        var client = browser();
+        login(client,UUID.randomUUID().toString(),true);
+        String token = field(client,"/api/v1/session","csrfToken");
+        var handler = HttpResponse.BodyHandlers.ofString();
+        var tomorrow = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Istanbul")).plusDays(1);
+        String plan = """
+            {"company":"Fixture","position":"Engineer","status":"PLANNED","deadline":"%s",
+             "recruitment":{"remindOne":true,"deadlineTime":"11:15"}}
+            """.formatted(tomorrow);
+        var created = client.send(tracking("POST","",token,plan),handler);
+        var id = JSON.readTree(created.body()).get("id").asString();
+        assertThat(request(client, NOTICES+"/unread",null).body()).isEqualTo("1");
+        String later = plan.replace(tomorrow.toString(),tomorrow.plusDays(4).toString())
+                .replaceFirst("[{]", "{\"version\":0,");
+        assertThat(client.send(tracking("PUT","/"+id,token,later),handler).statusCode()).isEqualTo(200);
+        assertThat(request(client, NOTICES+"/unread",null).body()).isEqualTo("0");
+        assertThat(jdbc.queryForObject("""
+                SELECT (due_at AT TIME ZONE 'Europe/Istanbul')::time = time '00:00'
+                FROM application_reminders WHERE application_id=?
+                """,Boolean.class,UUID.fromString(id))).isTrue();
+        String clear = PLAN.replace("}",",\"version\":1,\"recruitment\":{}}");
+        var saved = client.send(tracking("PUT","/"+id,token,clear),handler);
+        assertThat(saved.statusCode()).isEqualTo(200);
+        assertThat(JSON.readTree(saved.body()).get("recruitment").get("deadlineTime").isNull()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM application_reminders WHERE application_id=?",
+                Integer.class,UUID.fromString(id))).isZero();
+    }
+    @Test void matchesAreScopedAndUncertainResultsRemainVisible() throws Exception {
+        String path = "/api/v1/me/matches";
+        var a = browser();
+        var b = browser();
+        assertThat(request(a,path,null).statusCode()).isEqualTo(401);
+        login(a,UUID.randomUUID().toString(),true);
+        login(b,UUID.randomUUID().toString(),true);
+        var token = field(a,"/api/v1/session","csrfToken");
+        String profile = """
+                {"kpssType":"P3","kpssScore":"75,50","kpssYear":"2024","qualificationCodes":["4531"],
+                "degree":"Bilgisayar Mühendisliği","languageExams":["Synthetic Exam"],"skills":["Java"]}
+                """;
+        assertThat(put(a,token,profile.replace("75,50","101")).statusCode()).isEqualTo(400);
+        assertThat(put(a,token,profile).statusCode()).isEqualTo(200);
+        assertThat(request(b,PROFILE,null).body()).doesNotContain("Synthetic Exam");
+        String manual = """
+            {"company":"Fixture54","position":"Java Developer","status":"PLANNED","notes":"private note",
+             "recruitment":{"category":"PUBLIC","codes":"4531","kpssType":"P3","kpssYear":2024,"minimumScore":75.5}}
+            """;
+        var handler = HttpResponse.BodyHandlers.ofString();
+        assertThat(a.send(tracking("POST","",token,manual),handler).statusCode()).isEqualTo(201);
+        assertThat(a.send(tracking("POST","",token,PLAN.replace("Synthetic","Uncertain54")),handler).statusCode()).isEqualTo(201);
+        assertThat(a.send(tracking("POST","",token,PLAN.replace("}",",\"demo\":true}")),handler).statusCode()).isEqualTo(201);
+        var matches = request(a,path,null);
+        assertThat(matches.statusCode()).isEqualTo(200);
+        assertThat(matches.body()).contains("MANUAL","Fixture54","DEMO","Uncertain54","tabanı karşılanıyor")
+                .doesNotContain("private note","Synthetic Exam");
+        assertThat(request(b,path,null).body()).doesNotContain("Fixture54","Uncertain54");
+    }
+
+    @Test void optionalRelevantNotificationsUseEachProfileWithoutMovingBaseline() throws Exception {
+        var a = browser();
+        var b = browser();
+        login(a,UUID.randomUUID().toString(),true);
+        login(b,UUID.randomUUID().toString(),true);
+        for (var user : java.util.List.of(a,b)) {
+            var token = field(user,"/api/v1/session","csrfToken");
+            assertThat(put(user,token,user==a?"{\"skills\":[\"Node.js\"]}":"{\"skills\":[\"Rust\"]}").statusCode()).isEqualTo(200);
+            assertThat(preference(user,"/preferences",token,"{\"enabled\":true}")).isEqualTo(204);
+            var before = field(user,NOTICES,"baseline");
+            assertThat(preference(user,"/preferences",token,"{\"enabled\":true,\"relevantOnly\":true}")).isEqualTo(204);
+            assertThat(field(user,NOTICES,"baseline")).isEqualTo(before);
+        }
+        String key = Long.toString(System.currentTimeMillis());
+        var job = new com.careerradar.catalog.JobNormalizer().normalizeSearchResult(
+                new com.careerradar.catalog.IncomingJob(key,"NodeJS Developer","Example",null,null,
+                com.careerradar.catalog.WorkMode.REMOTE,java.util.List.of(),null,Instant.now(),null));
+        var row = new com.careerradar.catalog.JobicyCatalog.Record(job,"https://jobicy.com/jobs/"+key+"-fixture",
+                "Europe","Offline fixture","junior","full-time","UNCONFIRMED","ACTIVE");
+        for (int i=0;i<2;i++) live.synchronize(java.util.List.of(row),Map.of(Long.valueOf(key),"ACTIVE"),Instant.now());
+        assertThat(request(a,NOTICES+"/unread",null).body()).isEqualTo("1");
+        assertThat(request(b,NOTICES+"/unread",null).body()).isEqualTo("0");
+        assertThat(request(b,"/api/v1/me/matches",null).body()).contains("NodeJS Developer","Türkiye’den");
     }
 }

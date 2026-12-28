@@ -1,5 +1,9 @@
 # PostgreSQL veri modeli
 
+> **M5.1** — V13 ile ingestion_source_state.last_request_at ve ingestion_runs keşif, güncelleme ve durum sayaçları eklendi. monitoring_preferences hesap başına başlangıç ve tercih tutar. opportunity_notifications hesap ve ilan çifti benzersizdir, is_demo=false bileşik dış anahtarı demo kaynaklı bildirimleri engeller. İlan kapanışı okuma zamanını ve geçmişi değiştirmez.
+
+> **M5.0.2** — V12 geçişi JOBICY kaynağını zamanlamaya kapalı ekler. listings üzerinde availability, verified_at, eligibility, region, source_levels ve source_types tutulur. Aynı kaynak ve dış kimlikte mevcut job_id korunur. Yalnız ACTIVE ve süresi geçmemiş ilanlar gösterilir. UNKNOWN kapanış sayılmaz. applications için bileşik yabancı anahtar job_id ile demo değerini eşleştirir. Kapanış kişisel geçmişi silmez.
+
 M1 V1 temeli, M2.1 V2/V3 katalog şeması ve M2.2 V4 Jooble istek durumu ve M2.3 V5 lease/çalışma geçmişi ile M3.2 V6 istihdam türü ve M3.3 V7 isteğe bağlı ilan metinleri uygulanmıştır. M4.1 V8 accounts tablosunu ekler. M4.2 V9 career_profiles ve M4.3 V10 saved_jobs tablolarını ekler. V11 kişisel takip tablolarını ekler. Bildirim tabloları taslaktır. Birincil anahtar id UUID, zamanlar UTC anlarını taşıyan timestamptz, API alanları camelCase, SQL sütunları snake_case olacak. Tüm ilişki sütunları yabancı anahtardır. Temel kayıtlarda created_at ve updated_at bulunur.
 
 ## Hesap ve takip
@@ -68,3 +72,19 @@ Kapanma ve kaynak izninin değişmesi fiziksel silme değildir. Katalog görün�
 V11 applications.account_id alanını accounts.id ile ilişkilendirir. Hesap silinince takipler, takip silinince geçmiş CASCADE ile silinir. Katalog işinin kapanması veya kayıtlardan kaldırılması takibi etkilemez. Fiziksel olarak silinen ilan bağlantısı SET NULL olur. Kaynak demo niteliği korunur. Aynı hesapta aynı katalog job_id veya manuel kayıtta birebir aynı dolu official_url ikinci defa eklenemez.
 
 Her güncellemede sahiplik, kimlik ve version aynı SQL koşulunda denetlenir. İlk sürüm 0'dır. Başarılı düzenleme sürümü bir artırır. İlk durum ve gerçek durum değişiklikleri aynı transaction içinde PostgreSQL tetikleyicisi ile application_history tablosuna yazılır. Not düzenlemesi veya aynı durum tekrarı geçmişi çoğaltmaz. changed_at bir UTC anıdır. deadline, applied_on ve interview_on saat içermeyen kullanıcı tarihleridir. Geçmişte özel notların kopyası tutulmaz.
+
+### V14 — Jobicy sayfalama durumu
+
+ingestion_source_state üzerinde jobicy_cursor (1–4096 karakter) ve jobicy_cursor_until (timestamptz) birlikte boş veya doludur. [İşlem ve süre kuralları](JOBICY_MONITORING.md) geçerlidir. [Kamu kadro modeli](TURKIYE_SOURCE_STRATEGY.md) taslak aşamasındadır.
+
+V15 jobicy_head_at ile ek tur sırasında ilk sayfanın normal kontrol zamanını korur.
+
+## V16 — Kişisel alım koşulları ve hatırlatmalar
+
+applications tablosunda [API alanlarına](API_DESIGN.md) karşılık gelen isteğe bağlı alım koşulları bulunur. Başvuru geçmişi ve iyimser sürüm denetimi değişmedi. Planlama tetikleyicisi aynı işlemde application_reminders satırlarını günceller. Hesap ve kayıt ikilisi bileşik yabancı anahtardır. Kayıt silinirse hatırlatmalar da silinir. Kayıt, olay türü, gün ve hatırlatma farkı benzersizdir. Tarihi aynı kalan olay için okundu bilgisi korunur.
+
+Görünürlük anı ilgili günün Europe/Istanbul gece yarısıdır. O gün sonradan kurulan hatırlatma kaydedildiğinde görünür. Geçmiş günlere bildirim üretilmez. Gelecek bildirimler due_at değerine kadar sayılmaz. Son başvuru yalnız PLANNED, sınav ve görüşme PLANNED, APPLIED ve INTERVIEW için geçerlidir. Tarih veya tercih kaldırıldığında, tarih değiştiğinde ya da takip sona erdiğinde ilgili eski bildirimler de kaldırılır. Bunlar kalıcı denetim geçmişi değildir. Ayrı bir canlı kaynak zamanlayıcısı gerekmez.
+
+## V17 — Özel profil ve bildirim tercihi
+
+career_profiles.profile alanına [isteğe bağlı ek alanlar](API_DESIGN.md) ve sınırlar eklendi. Eski profiller okunurken eksik alanlar boş döner. monitoring_preferences.relevant_only varsayılan false değerini alır. Yeni ilan olayı eşitleme işlemi içinde işlenir. Eşleştirme için ek kişisel veri kopyası veya puan tablosu tutulmaz. opportunity_notifications benzersizliği ve application_reminders bağımsızlığı korunur.

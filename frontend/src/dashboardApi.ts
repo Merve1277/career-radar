@@ -8,7 +8,7 @@ export interface RecentJob {
   firstPublishedAt: string
   lastSeenAt: string
   sourceCode: string
-  isDemo: true
+  isDemo: boolean
 }
 
 export interface Source {
@@ -21,6 +21,9 @@ export interface Source {
 }
 
 export interface Overview {
+  liveEnabled?: boolean
+  demoJobs?: number
+  realJobs?: number
   openJobs: number
   internships: number
   cities: number
@@ -34,11 +37,16 @@ export async function fetchOverview(signal: AbortSignal): Promise<Overview> {
   const data: Overview = await response.json()
   if (![data.openJobs, data.internships, data.cities].every(n => Number.isSafeInteger(n) && n >= 0)
     || !Array.isArray(data.sources) || !Array.isArray(data.recentJobs)
-    || data.recentJobs.some(job => job.isDemo !== true || typeof job.title !== 'string'
+    || data.recentJobs.some(job => !validOrigin(job) || typeof job.title !== 'string'
       || typeof job.company !== 'string' || !Number.isFinite(Date.parse(job.lastSeenAt)))
     || data.sources.some(source => typeof source.name !== 'string' || typeof source.available !== 'boolean'
       || (source.lastSuccessAt !== null && !Number.isFinite(Date.parse(source.lastSuccessAt))))) {
     throw new Error('Invalid dashboard response')
   }
   return data
+}
+
+export function validOrigin(job: RecentJob) {
+  return job?.isDemo === true ? job.sourceCode !== 'JOBICY' :
+    job?.isDemo === false && job.sourceCode === 'JOBICY'
 }

@@ -33,6 +33,15 @@ class IngestionLeaseService {
 
     @Transactional
     Claim claim(JobSource source, boolean scheduled) {
+        return claim(source, scheduled, false, source.intervalMinutes());
+    }
+
+    @Transactional
+    Claim claimJobicy(JobSource source, int minutes) {
+        return claim(source, true, true, minutes);
+    }
+
+    private Claim claim(JobSource source, boolean scheduled, boolean live, int minutes) {
         IngestionLeaseState state = repository.lockOrCreate(source.id());
         if (state.hasActiveLease()) {
             return Claim.rejected(IngestionError.ALREADY_RUNNING, null);
@@ -46,8 +55,7 @@ class IngestionLeaseService {
                     .forEach(IngestionLeaseService::logRecovered);
         }
         JobSource current = sources.findByCode(source.code()).orElse(null);
-        if (current == null || !current.id().equals(source.id()) || !current.syntheticIngestionAllowed()
-                || (scheduled && !current.scheduledIngestionAllowed())) {
+        if (current == null || !current.id().equals(source.id()) || !allowed(current, scheduled, live)) {
             return Claim.rejected(IngestionError.SOURCE_NOT_ALLOWED, null);
         }
         if (state.accessDenied()) {
@@ -61,17 +69,30 @@ class IngestionLeaseService {
         }
         UUID runId = runs.tryStart(source.id(), state.dbNow())
                 .orElseThrow(() -> new IngestionException(IngestionError.ALREADY_RUNNING));
-        var lease = new IngestionLease(source.id(), runId, state.dbNow(), current.intervalMinutes());
-        repository.assign(lease, state.dbNow().plus(settings.leaseDuration()));
+        var lease = new IngestionLease(source.id(), runId, state.dbNow(), minutes);
+        repository.assign(lease, state.dbNow().plus(live ? Duration.ofMinutes(3) : settings.leaseDuration()));
         return new Claim(lease, null, null);
     }
 
     @Transactional
     void reserveAttempt(IngestionLease lease, String sourceCode, boolean scheduled, boolean retry) {
+        reserve(lease, sourceCode, scheduled, retry, false, settings.dailyAttemptBudget(), 1);
+    }
+
+    @Transactional
+    void reserveJobicy(IngestionLease lease, int budget, boolean retry, boolean first) {
+        reserve(lease, "JOBICY", true, retry, true, budget, first ? 3 : 1);
+    }
+
+    private boolean allowed(JobSource source, boolean scheduled, boolean live) {
+        if (live) return source.localJobicyAllowed();
+        return source.syntheticIngestionAllowed() && (!scheduled || source.scheduledIngestionAllowed());
+    }
+
+    private void reserve(IngestionLease lease, String sourceCode, boolean scheduled, boolean retry, boolean live, int limit, int needed) {
         IngestionLeaseState state = requireOwner(lease);
         JobSource source = sources.findByCode(sourceCode).orElse(null);
-        if (source == null || !source.id().equals(lease.sourceId()) || !source.syntheticIngestionAllowed()
-                || (scheduled && !source.scheduledIngestionAllowed())) {
+        if (source == null || !source.id().equals(lease.sourceId()) || !allowed(source, scheduled, live)) {
             throw new IngestionException(IngestionError.SOURCE_NOT_ALLOWED);
         }
         if (state.accessDenied()) {
@@ -86,10 +107,11 @@ class IngestionLeaseService {
             throw new IngestionException(IngestionError.QUOTA_EXHAUSTED,
                     state.utcDate().plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC));
         }
-        if (used >= settings.dailyAttemptBudget()) {
+        if (used + needed > limit) {
             throw new IngestionException(IngestionError.QUOTA_EXHAUSTED, nextUtcDay(state.dbNow()));
         }
-        repository.reserve(lease, date, used + 1, state.dbNow().plus(settings.leaseDuration()));
+        if (live) repository.reserveSlot(lease.sourceId());
+        repository.reserve(lease, date, used + 1, state.dbNow().plus(live ? Duration.ofMinutes(3) : settings.leaseDuration()));
         runs.recordAttempt(lease.runId(), retry);
     }
 
@@ -119,6 +141,13 @@ class IngestionLeaseService {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
+    void fenceJobicy(IngestionLease lease) {
+        requireOwner(lease);
+        sources.findByCode("JOBICY").filter(s -> s.id().equals(lease.sourceId()) && s.localJobicyAllowed())
+                .orElseThrow(() -> new IngestionException(IngestionError.SOURCE_NOT_ALLOWED));
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
     IngestionRun finish(IngestionLease lease, IngestionStatus status, int fetched,
                         int accepted, int rejected, IngestionError error, Instant retryAt) {
         IngestionLeaseState state = requireOwner(lease);
@@ -129,6 +158,8 @@ class IngestionLeaseService {
             blockedUntil = retryAt != null && retryAt.isAfter(now) ? retryAt : nextUtcDay(now);
         } else if (retryAt != null && retryAt.isAfter(now)) {
             blockedUntil = retryAt;
+            if (error == IngestionError.NETWORK_FAILURE || error == IngestionError.UPSTREAM_UNAVAILABLE
+                    || error == IngestionError.TIMEOUT) nextRun = retryAt;
         }
         if (blockedUntil != null && blockedUntil.isAfter(nextRun)) {
             nextRun = blockedUntil;

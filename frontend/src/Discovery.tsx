@@ -1,16 +1,22 @@
 import { Bookmark, Bookmarks } from './Bookmark'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Icon, Navigation, Timestamp, cityNames, levels, modes, sourceNames } from './AppShell'
-import { employment, parseFilters, queryString, searchJobs, sorts, updateFilters,
+import { regions, rank, employment, parseFilters, queryString, searchJobs, sorts, updateFilters,
   type Filters, type Job, type JobPage } from './jobsApi'
 import './dashboard.css'
 import './discovery.css'
 
-const groups = [
+const demoGroups = [
   ['cityCode', 'Şehir', cityNames],
   ['level', 'Deneyim', levels],
   ['employmentType', 'İstihdam türü', employment],
   ['workMode', 'Çalışma biçimi', modes],
+] as const
+const realGroups = [
+  ['eligibility', 'Coğrafi uygunluk', regions],
+  ['source', 'Kaynak', { JOBICY: 'Jobicy' }],
+  ['level', 'Deneyim', { JUNIOR: 'Junior', INTERN: 'Stajyer' }],
+  ['employmentType', 'İstihdam türü', employment],
 ] as const
 const tech: Record<string, string> = { java: 'Java', typescript: 'TypeScript', sql: 'SQL' }
 
@@ -36,18 +42,19 @@ export function JobCard({ job, search = '' }: { job: Job, search?: string }) {
           {job.title.replace(/^Demo — /, '')}<Icon name="arrow" /></a></h3>
         <div className="company">{job.company}</div>
       </div>
-      <div className="listing-tools"><span className="demo-label">Demo</span><Bookmark job={job} /></div>
+      <div className="listing-tools"><span className="demo-label">{job.isDemo ? 'Demo' : 'Jobicy'}</span><Bookmark job={job} /></div>
     </div>
     <div className="facts">
-      <span><Icon name="pin" />{job.cityCode ? cityNames[job.cityCode] ?? job.cityCode : 'Şehir belirtilmemiş'}</span>
+      <span><Icon name="pin" />{job.eligibility ? regions[job.eligibility] : job.cityCode ? cityNames[job.cityCode] ?? job.cityCode : 'Şehir belirtilmemiş'}</span>
       <span><Icon name="monitor" />{job.workMode ? modes[job.workMode] : 'Çalışma biçimi belirtilmemiş'}</span>
       <span><Icon name="recent" />{job.employmentType ? employment[job.employmentType] : 'İstihdam türü belirtilmemiş'}</span>
       {!(job.level === 'INTERN' && job.employmentType === 'INTERNSHIP') &&
-        <span className="experience">{job.level ? levels[job.level] : 'Seviye belirtilmemiş'}</span>}
+        <span className="experience">{job.level ? levels[job.level] : rank(job)}</span>}
     </div>
     <footer>
-      <div className="technologies">{job.skills.map(skill => <span key={skill}>{tech[skill] ?? skill}</span>)}</div>
-      <div>{sourceNames[job.sourceCode] ?? job.sourceCode} · Son görülme <Timestamp value={job.lastSeenAt} /></div>
+      {!job.isDemo && <div>Yayın <Timestamp value={job.firstPublishedAt} /></div>}
+      {!!job.skills.length && <div className="technologies">{job.skills.map(skill => <span key={skill}>{tech[skill] ?? skill}</span>)}</div>}
+      <div>{job.isDemo ? (sourceNames[job.sourceCode] ?? job.sourceCode) + ' · Son görülme' : 'Durum kontrolü'} <Timestamp value={job.verifiedAt ?? job.lastSeenAt} /></div>
     </footer>
   </article>
 }
@@ -70,6 +77,10 @@ export default function Discovery() {
   const [result, setResult] = useState<Result>('loading')
   const [revision, setRevision] = useState(0)
   const results = useRef<HTMLElement>(null)
+  const [enabled, setEnabled] = useState(false)
+  const real = enabled && filters.view !== 'DEMO'
+  const groups = real ? realGroups : enabled ? [...demoGroups,
+    ['source', 'Kaynak', { DEMO_JSON: 'Demo JSON', DEMO_FEED: 'Demo Feed' }] as const] : demoGroups
   const active = groups.filter(([field]) => filters[field])
   const count = active.length + filters.skill.length
   const filtered = count > 0 || !!filters.q
@@ -89,7 +100,7 @@ export default function Discovery() {
   useEffect(() => {
     const controller = new AbortController()
     searchJobs(filters, AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]))
-      .then(data => { if (!controller.signal.aborted) setResult(data) })
+      .then(data => { if (!controller.signal.aborted) { setEnabled(!!data.liveEnabled); setResult(data) } })
       .catch(error => {
         if (!controller.signal.aborted) setResult(error instanceof RangeError ? 'invalid' : 'error')
       })
@@ -106,7 +117,7 @@ export default function Discovery() {
     if (change.q !== undefined) setDraft(next.q)
   }
 
-  function clear() { apply(parseFilters('')) }
+  function clear() { apply({ ...parseFilters(''), view: filters.view }) }
   function go(page: number) {
     apply({ page })
     results.current?.focus({ preventScroll: true })
@@ -118,12 +129,18 @@ export default function Discovery() {
     <Navigation current="jobs" />
     <main id="jobs" tabIndex={-1}>
       <h1>İlanları keşfet</h1>
-      <p className="demo-note"><strong>Demo verileri</strong> İlanlar kurgusaldır. Başvuru yapılamaz.</p>
+      {enabled && <div className="catalog-switch" role="group" aria-label="İlan türü">
+        {['REAL','DEMO'].map(view => <button key={view} aria-pressed={real === (view === 'REAL')}
+          onClick={() => apply({ ...parseFilters(''), view })}>{view === 'REAL' ? 'Gerçek ilanlar' : 'Demo ilanları'}</button>)}
+      </div>}
+      {real ? <p className="catalog-note">Jobicy’den alınan uzaktan çalışma ilanları. Türkiye uygunluğunu başvurmadan önce kaynaktan kontrol et.</p>
+        : result !== 'loading' && <p className="demo-note"><strong>Demo verileri</strong> İlanlar kurgusaldır. Başvuru yapılamaz.</p>}
       <div className="search-panel">
+        <label className="query-label" htmlFor="catalog-query">İlan ara</label>
         <form role="search" onSubmit={event => { event.preventDefault(); apply({ q: draft.trim() }) }}>
           <Icon name="search" />
-          <input type="search" name="q" aria-label="İş, şirket, teknoloji" maxLength={100}
-            placeholder="İş, şirket, teknoloji" value={draft} onChange={e => setDraft(e.target.value)} />
+          <input id="catalog-query" type="search" name="q" maxLength={100}
+            placeholder={real ? 'Pozisyon veya şirket' : 'İş, şirket, teknoloji'} value={draft} onChange={e => setDraft(e.target.value)} />
           <button type="submit">Ara</button>
         </form>
         <button className="filter-toggle" aria-expanded={expanded} aria-controls="filters"
@@ -144,7 +161,7 @@ export default function Discovery() {
       </div>}
       <section className="results" ref={results} tabIndex={-1} aria-label="Arama sonuçları">
         <div className="results-head">
-          <h2 aria-live="polite">{typeof result === 'object' ? result.totalItems + ' ilan' : 'Arama sonuçları'}</h2>
+          <h2 aria-live="polite">{typeof result === 'object' ? result.totalItems + (real ? ' gerçek ilan' : ' demo ilanı') : 'Arama sonuçları'}</h2>
           <Choice label="Sıralama" all={false} value={filters.sort} options={sorts} change={sort => apply({ sort })} />
         </div>
         {result === 'loading' ? <p className="feedback" role="status">İlanlar yükleniyor…</p>
@@ -155,7 +172,7 @@ export default function Discovery() {
           : !result.items.length ? <div className="feedback" role="status">
             {result.totalItems ? <>Bu sayfada ilan yok.<button onClick={() => go(0)}>İlk sayfaya dön</button></>
               : filtered ? <>Bu aramayla eşleşen ilan yok.<button onClick={clear}>Tüm ilanları göster</button></>
-                : <>Henüz açık demo ilanı yok.<button onClick={() => apply({})}>Yenile</button></>}
+                : <>{real ? 'Henüz açık gerçek ilan yok.' : 'Henüz açık demo ilanı yok.'}<button onClick={() => apply({})}>Yenile</button></>}
           </div> : <>
             <Bookmarks jobs={result.items}>{result.items.map(job => <JobCard key={job.id} job={job} search={location.search} />)}</Bookmarks>
             <Pagination data={result} change={go} />

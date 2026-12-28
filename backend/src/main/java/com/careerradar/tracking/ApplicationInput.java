@@ -10,21 +10,22 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 record ApplicationInput(UUID jobId, Boolean demo, String company, String position, String city, String officialUrl,
-                        String deadline, String appliedOn, String interviewOn, String notes, Status status, Integer version) {
+                        String deadline, String appliedOn, String interviewOn, String notes, Status status, Integer version,
+                        Recruitment recruitment) {
     enum Status { PLANNED, APPLIED, INTERVIEW, OFFER, REJECTED, WITHDRAWN }
 
     static ResponseStatusException invalid() {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST);
     }
 
-    private static String text(String raw, int max, boolean required) {
+    static String text(String raw, int max, boolean required) {
         String value = raw == null ? "" : raw.strip();
         if ((required && value.isEmpty()) || value.length() > max
                 || value.codePoints().anyMatch(c -> Character.isISOControl(c) && c != '\n' && c != '\r')) throw invalid();
         return value.isEmpty() ? null : value;
     }
 
-    private static String url(String raw) {
+    static String url(String raw) {
         String value = text(raw, 2048, false);
         if (value == null) return null;
         try {
@@ -39,7 +40,7 @@ record ApplicationInput(UUID jobId, Boolean demo, String company, String positio
         }
     }
 
-    private static LocalDate date(String value) {
+    static LocalDate date(String value) {
         if (value == null || value.isBlank()) return null;
         if (!value.matches("[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}")) throw invalid();
         try {

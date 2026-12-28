@@ -1,5 +1,9 @@
 # HTTP API taslağı
 
+> **M5.1** — GET /api/v1/monitoring yerel katalog güncelliğini, son başarıyı, sonraki planı ve son çalışma sayaçlarını döndürür. GET /api/v1/me/notifications?page=0 oturum sahibinin 20 kayıtlık geçmişini, hasMore, baseline, enabled ve unread alanlarını döndürür. GET /api/v1/me/notifications/unread yalnız sayıyı döndürür. PUT /api/v1/me/notifications/preferences gövdesi `{"enabled":true}` veya false, PUT /api/v1/me/notifications/{id}/read idempotenttir. Yazmalar CSRF gerektirir ve başarılıysa 204 döner. Başka hesaba ait kimlik 404 döner.
+
+> **M5.0.2** — GET /api/v1/jobs için view=REAL veya DEMO, source=JOBICY, DEMO_JSON veya DEMO_FEED ve eligibility=TURKIYE, WORLDWIDE veya UNCONFIRMED isteğe bağlıdır. local-live varsayılanı REAL, diğer profillerde DEMO. Sayfa liveEnabled döner. Kart ve detayda isDemo, region, eligibility, sourceLevels, sourceTypes, verifiedAt ve gerçek ilan için applyUrl yer alır. Pano realJobs ve demoJobs sayılarını ayrı döner. Takip başlangıcında demo sunucuda kaynaktan türetilir.
+
 Kök yol /api/v1. M1 operasyonel sağlık uçları bu kökten bağımsız olarak GET /actuator/health/readiness ve GET /actuator/health/liveness yollarında sunulur. Readiness veritabanına bağlıdır; yanıt yalnızca status alanını içerir. JSON, UUID kimlikler, UTC ISO 8601 zamanlar. Enum değerleri [veri modeli](DATA_MODEL.md) ile aynıdır. Türkçe etiketleri arayüz üretir. Tüm kişisel uçlarda hesap oturumdan alınır.
 
 M2.1 katalog ve veri toplama ile M2.2 Jooble arama adaptörü iç Java servisleriyle sınırlıdır. Jooble sorgu katmanı varsayılan olarak kapalıdır; dış HTTP API sözleşmesi ileri aşamadadır. Pano, ilan araması, ilan detayı ve kaynak rehberi uygulanmıştır. M4.1 oturum uçları ile GET /me uygulanmıştır. M4.2 GET ve PUT /me/profile uygulanmıştır. M4.3 /me/saved-jobs uçları uygulanmıştır. M4.4 /me/applications uygulanmıştır. Diğer kişisel uçlar taslaktır. Veri toplama için HTTP ucu bulunmaz. Demo kayıtlar is_demo=true ile saklanır ve apply_url null kalır.
@@ -146,3 +150,28 @@ company 160 ve position 200 karaktere kadar zorunlu metinlerdir. city 80, notes 
 Tarihler YYYY-MM-DD biçimindedir. appliedOn İstanbul gününe göre gelecekte olamaz. Her iki tarih girilmişse interviewOn, appliedOn öncesinde olamaz. Durum veya ilan geçerlilik süresi tarih alanlarını doldurmaz. PLANNED, APPLIED, INTERVIEW, OFFER, REJECTED ve WITHDRAWN arasında geçiş serbesttir.
 
 Hatalı alanlar 400, eksik oturum 401, geçersiz CSRF 403, bulunmayan veya başkasına ait kayıt 404, eski sürüm veya yinelenen kayıt 409 döndürür. Çakışmada kaydı yeniden okuyun. Liste bu aşamada sayfalanmaz. Arama ve filtreler tarayıcıda çalışır.
+
+## M5.3 — Kişisel takip ve takvim
+
+Mevcut /api/v1/me/applications POST, PUT, liste ve ayrıntı yanıtlarında recruitment nesnesi kullanılır. company kurum, officialUrl doğrulanmamış duyuru adresi, deadline Türkiye takvimindeki son gündür. Diğer eski alan ve sürüm kuralları korunur. PUT içinde recruitment verilmezse ayrıntılar korunur, boş nesne verilirse temizlenir. Son günü kaldırmak için saati de temizleyin.
+
+|Alanlar|Sözleşme|
+|---|---|
+|category|PUBLIC, BANK, DEFENSE, PRIVATE veya null|
+|applicationUrl, quota|HTTPS, en çok 2048 karakter ve 1–1000000 arası kontenjan|
+|employmentType, recruitmentType|100 ve 120 karakter|
+|opensOn, examOn, deadlineTime|YYYY-MM-DD ve HH:mm. Saat için son gün gerekli. Açılış başvuru ve kapanıştan sonra olamaz.|
+|kpssType, kpssYear, minimumScore|32 karakter, 2000–9999, 0–100. Bilinmeyenler null.|
+|education, degrees, codes|250, 1000, 500 karakter. Kodlar metin olarak korunur.|
+|requirements, documents|Ayrı ayrı 2000 karakter. Yalnız metin.|
+|remindWeek, remindThree, remindOne|7, 3, 1 takvim günü. Seçilmeyen tercihler kapalı.|
+
+GET /api/v1/me/notifications ve /unread yerel katalog kapalıyken de kişisel hatırlatmaları döndürür. catalogEnabled yalnızca Jobicy bölümünü kontrol eder. Hatırlatmalar için jobId boş, applicationId doludur. availability alanı DEADLINE, EXAM veya INTERVIEW, eventDate etkinlik günü, deadlineTime biliniyorsa kapanış saati, leadDays seçili farktır. demo bayrağı korunur. PUT /api/v1/me/notifications/{id}/read aynı oturum ve CSRF doğrulamasına tabidir. Henüz görünmeyen veya başka hesaba ait kimlik 404 döner. İlan tercihleri kişisel takvimden bağımsızdır.
+
+## M5.4 — Profil karşılaştırması
+
+GET ve PUT /api/v1/me/profile tam profil sözleşmesine degree (160), kpssType (32), kpssYear (dört basamak), kpssScore (0–100, virgül veya nokta, en çok 10 ondalık) metin alanları ile languageExams (10 × 80) ve qualificationCodes (10 × 32) dizileri eklenir. Bilinmeyen değerler boş metin veya dizidir. Puanın dönen ondalık ayracı noktadır. Kodlarda harf, rakam, nokta ve tire geçerlidir.
+
+GET /api/v1/me/matches oturum gerektirir. İstemciden hesap kimliği almaz. Sonuç dizisinde id, source (JOBICY, MANUAL, DEMO), title, company, city, matching, missing, preferences, differences, satisfied, failed, verify ve relevant döner. JOBICY kimliği iş kaydını, diğerleri takip kaydını gösterir. missing profilde listelenmeyen terimlerdir. relevant bir ilişki sinyalidir, uygunluk kararı değildir. [Açıklama kuralları](MATCHING.md).
+
+GET /api/v1/me/notifications yanıtında relevantOnly bulunur. PUT /api/v1/me/notifications/preferences için enabled zorunlu, relevantOnly isteğe bağlı boolean. Alan gönderilmezse önceki tercih korunur. Filtreyi değiştirmek başlangıcı sıfırlamaz. Tüm yazmalar CSRF korumalıdır.

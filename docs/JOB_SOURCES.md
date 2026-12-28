@@ -1,5 +1,7 @@
 # İş ilanı kaynak araştırması
 
+> **22 Aralık 2026 · M5.0** — [Güncel izin matrisi ve pilot sınırları](LIVE_SOURCE_READINESS.md) aşağıdaki erken planların önündedir. Canlı istek yetkisi yoktur. İlk pilot için öneri, ayrı onaydan sonra toplam en fazla üç çağrıdır. İki haftalık ölçüm sonraki bir değerlendirmedir.
+
 Araştırma tarihi: 19 Aralık 2026. Kapsam: Türkiye'deki öğrenciler, yeni mezunlar ve junior teknoloji çalışanları. Resmi web sayfaları ve sağlayıcı belgeleri incelendi. API çağrısı ya da oturum gerektiren işlemler denenmedi. Tarih tüm satırlar için geçerlidir; doğrulama, bağlantı ve belge kanıtının incelenmesini ifade eder.
 
 [20 Aralık 2026 erişim kontrolü](SOURCE_VERIFICATION.md) kurum bağlantılarının son durumunu ve sonuçlandırılamayan kontrolleri içerir. Erişim izni ve yeniden yayın koşulları değişmedi.

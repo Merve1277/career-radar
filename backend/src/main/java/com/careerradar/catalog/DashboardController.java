@@ -39,7 +39,7 @@ class DashboardController {
     }
 
     record Overview(long openJobs, long internships, long cities, List<RecentJob> recentJobs,
-                    List<Source> sources) {}
+                    List<Source> sources, boolean liveEnabled, long realJobs, long demoJobs) {}
     record RecentJob(UUID id, String title, String company, String cityCode, JobLevel level,
                      WorkMode workMode, Instant firstPublishedAt, Instant lastSeenAt,
                      String sourceCode, boolean isDemo) {}

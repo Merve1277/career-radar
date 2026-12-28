@@ -1,3 +1,5 @@
+import { RecruitmentFields, ReminderFields } from './RecruitmentFields'
+import type { Recruitment } from './applicationsApi'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Timestamp } from './AppShell'
 import { applicationRequest, labels, statuses, today, type Change, type Draft, type Status } from './applicationsApi'
@@ -31,15 +33,20 @@ export function ApplicationEditor({ editor, csrf, close, expired }: {
     if (!busy && (!dirty || confirm('Kaydedilmemiş değişikliklerden vazgeçilsin mi?'))) close()
   }
   function change(patch: Partial<Draft>) { setDraft({ ...draft, ...patch }); setError('') }
+  const recruitment = draft.recruitment ?? {}
+  function patch(fields: Recruitment) { change({recruitment:{...recruitment,...fields}}) }
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (busy) return
     if (!draft.company.trim() || !draft.position.trim()) return setError('Kurum ve pozisyon gerekli.')
     if (draft.appliedOn && draft.interviewOn && draft.interviewOn < draft.appliedOn)
       return setError('Görüşme tarihi başvuru tarihinden önce olamaz.')
-    if (draft.officialUrl) {
+    if (recruitment.deadlineTime && !draft.deadline) return setError('Saat için son başvuru gününü de gir.')
+    if (recruitment.opensOn && [draft.deadline,draft.appliedOn].some(day=>day && day<recruitment.opensOn!))
+      return setError('Başvuru ve son gün açılıştan önce olamaz.')
+    for (const link of [draft.officialUrl, recruitment.applicationUrl]) if (link) {
       try {
-        const url = new URL(draft.officialUrl)
+        const url = new URL(link)
         if (url.protocol !== 'https:' || url.username || url.password || !url.hostname.includes('.')) throw Error()
       } catch { return setError('Kullanıcı bilgisi içermeyen bir HTTPS bağlantısı gir.') }
     }
@@ -67,7 +74,7 @@ export function ApplicationEditor({ editor, csrf, close, expired }: {
     <form onSubmit={submit}>
       <header><h2 id="editor-title">{editor.id ? 'Kaydı düzenle' : 'Yeni takip kaydı'}</h2>
         <button type="button" aria-label="Kapat" disabled={busy} onClick={cancel}>×</button></header>
-      <p>{draft.demo && 'Demo kaydı. '}Bu form yalnızca kişisel takip içindir. Başvuru göndermez.</p>
+      <p>{draft.demo && 'Demo kaydı. '}Bu form yalnızca kişisel takip içindir. Başvuru göndermez. Bilmediğin alanları boş bırak.</p>
       <fieldset disabled={busy}>
         <label>Şirket veya kurum<input required maxLength={160} value={draft.company}
           onChange={e => change({ company: e.target.value })} /></label>
@@ -75,13 +82,17 @@ export function ApplicationEditor({ editor, csrf, close, expired }: {
           onChange={e => change({ position: e.target.value })} /></label>
         <label>Şehir<input maxLength={80} value={draft.city ?? ''} onChange={e => change({city:e.target.value})} /></label>
         <label>Durum<select value={draft.status} onChange={e => change({status:e.target.value as Status})}><StatusOptions /></select></label>
-        <label className="full">İlan bağlantısı (isteğe bağlı, doğrulanmadı)<input type="url" placeholder="https://" maxLength={2048}
+        <label className="full">Resmî duyuru bağlantısı (doğrulanmadı)<input type="url" placeholder="https://" maxLength={2048}
           value={draft.officialUrl ?? ''} onChange={e => change({ officialUrl:e.target.value })} /></label>
+        <RecruitmentFields value={recruitment} change={patch}/>
         <div className="date-fields full">
           <label>Son başvuru<input type="date" value={draft.deadline ?? ''} onChange={e => change({ deadline:e.target.value })} /></label>
+          <label>Son başvuru saati<input type="time" value={recruitment.deadlineTime ?? ''}
+            onChange={e=>patch({deadlineTime:e.target.value})}/></label>
           <label>Başvuru tarihi<input type="date" max={today()} value={draft.appliedOn ?? ''} onChange={e => change({ appliedOn:e.target.value })} /></label>
           <label>Görüşme tarihi<input type="date" value={draft.interviewOn ?? ''} onChange={e => change({ interviewOn:e.target.value })} /></label>
         </div>
+        <ReminderFields value={recruitment} change={patch}/>
         <label className="full">Özel notlar<textarea rows={3} maxLength={3000} value={draft.notes ?? ''}
           onChange={e => change({ notes:e.target.value })} /></label>
         {!editor.id && !draft.jobId && <label className="full demo-choice"><input type="checkbox" checked={draft.demo}

@@ -1,10 +1,18 @@
 # CareerRadar
 
+> **M5.1** — [M5.1 Jobicy izleme ve uygulama içi bildirimler](docs/JOBICY_MONITORING.md). Yerel otomasyon ve kişisel bildirimler ayrı ayrı açılır. Varsayılanları kapalıdır. Backend için ayrı careerradar_test veritabanında ./mvnw -B clean verify, frontend için npm run typecheck, npm test ve npm run build kullanılır. Testlerde gerçek Jobicy isteği yoktur.
+
+> **M5.0.2** — [M5.0.2 yerel gerçek ilan kataloğu](docs/LOCAL_LIVE_CATALOG.md) yalnız açıkça seçilen geliştirme profilinde çalışır. Varsayılan görünüm demo olarak kalır.
+
 Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek yerde karşılaştırıp başvurularını izleyebileceği bir uygulama.
 
-**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. M4.3 kaydedilen ilanlar tamamlandı. M4.4 kişisel başvuru takibi yerel demo kapsamındadır. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
+**Durum** — M3 demo kapsamı tamamlandı. M4.1 yerel OIDC oturumu ve hesap temeli tamamlandı. M4.2 kariyer profili tamamlandı. M4.3 kaydedilen ilanlar tamamlandı. M4 birleştirildi. M5.0 [yalıtılmış Jobicy pilotu](docs/JOBICY_PILOT.md) tamamlandı. Açılış sayfasından panoya, ilan aramasına, ilan detayına ve kurum rehberine ulaşabilirsiniz. Jooble ve diğer canlı entegrasyonlar kapalıdır. Demo ilanlarına başvuru yapılamaz.
 
 ## Belgeler
+
+- [Jooble dışındaki kaynaklar ve kullanım koşulları](docs/ALTERNATIVE_JOB_SOURCES.md)
+
+- [M5.0 gerçek kaynak hazırlığı, izin matrisi ve Jooble pilotu](docs/LIVE_SOURCE_READINESS.md)
 
 - [Yerel kimlik sağlayıcısı ve oturum güvenliği](docs/AUTHENTICATION.md)
 
@@ -26,7 +34,7 @@ Türkiye’de teknoloji kariyerine başlayanların staj ve iş ilanlarını tek 
 
 React, TypeScript ve Tailwind CSS ile geliştirilecek arayüz aynı alan adındaki Java ve Spring Boot API’sini kullanacak. PostgreSQL hem uygulama verisini hem de zamanlanmış işlerin durumunu saklayacak. Docker Compose ile tek sunucuda başlanacak.
 
-İlk ilan gösterimi sentetik verilerle yapılacak. Canlı kaynakların kullanım ve yeniden yayımlama izinleri ayrı ayrı doğrulanacak.
+İlan gösterimi yalnız sentetik veriler kullanır. Canlı kaynakların kullanım ve yeniden yayımlama izinleri ayrı ayrı doğrulanacak.
 
 ## Yerel çalıştırma
 
@@ -198,3 +206,31 @@ Durum seçimi kişisel kayıt tutar. Başvuru göndermez, başvuru tarihini dold
 [Kimliği doğrulanmış masaüstü](docs/screenshots/m4/applications/apps-1440.png) · [Tablet](docs/screenshots/m4/applications/apps-768.png) · [Mobil liste](docs/screenshots/m4/applications/applist-390.png) · [Düzenleme](docs/screenshots/m4/applications/appedit-1440.png)
 
 Mevcut backend ve frontend test komutları M4.4 kapsamını da çalıştırır. Çalışan yerel JAR dosyasını yerinde değiştirmeyin. Derleme ve önizleme süreçlerinde farklı dosyalar kullanın.
+
+Jobicy için ağsız adaptör ve yerel kayıt testleri backend dizininde `./mvnw -B -Dtest=JobicyAdapterTest test` ile çalışır. Gerçek bir API çağrısı yapmaz.
+
+## M5.2 — Türkiye kaynakları
+
+[Türkiye kaynak stratejisi](docs/TURKIYE_SOURCE_STRATEGY.md) ve [Jobicy sayfalama sınırları](docs/JOBICY_MONITORING.md). Yeni sağlayıcı etkinleştirilmedi. V14 mevcut yerel izleyicinin devam durumunu saklar.
+
+## M5.3 — Türkiye için kişisel başvuru takvimi
+
+Yerel OIDC hesabıyla /applications → Yeni kayıt yolunu izleyin. Kurum ve pozisyonu girin. Bilinmeyen koşulları boş bırakın. KPSS, eğitim ve belgeler bölümüne yalnız ilanda belirtilen koşulları yazın. Belge yüklenmez. Duyuru ve başvuru bağlantıları doğrulanmış sayılmaz ve sunucu tarafından açılmaz.
+
+Takvim görünümünde ay değiştirin, işaretli bir güne veya gündemdeki kayda basın. Başvuru açılışı, son gün, başvuru, sınav ve görüşme tarihleri mevcut pano ve listeyle aynı kayıtlardan gelir. Saatler Europe/Istanbul kullanır. Saat girilmemişse yalnızca gün gösterilir.
+
+Her kayıtta 7, 3 ve 1 gün öncesi ayrı seçilebilir. Bu tercihler son başvuru, sınav ve görüşmeye birlikte uygulanır. Varsayılan kapalıdır. Bildirimler sekmesinde görünür, e-posta gönderilmez. Açık oturumda sayaç yaklaşık dakikada bir yenilenir. Yerel Jobicy izleyicisinin açık olması gerekmez.
+
+Yukarıdaki tam regresyon ve üretim derleme komutları bu kapsamı da içerir. İzole test veritabanında backend için ./mvnw -B clean verify, frontend için npm run typecheck, npm test ve npm run build çalıştırın.
+
+[Veri aktarım şartnamesi](docs/AUTHORIZED_FEED_ONBOARDING.md) · [Gönderilmemiş izin taslakları](docs/PERMISSION_REQUESTS.md)
+
+[Takvim](docs/screenshots/m53/calendar-1440.png) · [Tablet](docs/screenshots/m53/calendar-768.png) · [Mobil](docs/screenshots/m53/calendar-390.png) · [Hatırlatmalar](docs/screenshots/m53/reminders.png) · [Bildirim kutusu](docs/screenshots/m53/inbox.png)
+
+## M5.4 — Sana Özel
+
+Oturum açın, /profile üzerinde tercih ve becerilerinizi kaydedin. /matches üzerinde aktif Jobicy ilanları, planlanan manuel fırsatlar ve kişisel demo örnekleri ayrı gruplardadır. İlan başlığı ayrıntıyı açar. Karşılaştırmayı incele bağlantısından tercih farklarına ve kontrol edilecek koşullara bakın. Kayıt oluşturmak veya karşılaştırmak başvuru göndermez.
+
+Bildirimler sayfasında yerel katalog mevcutsa yeni ilanları açtıktan sonra Yalnızca ilgili fırsatlar seçilebilir. Filtre takvim hatırlatmalarını değiştirmez. Canlı eşitleme varsayılan olarak kapalı kalır.
+
+[Karşılaştırma kuralları ve örnekler](docs/MATCHING.md) · [Masaüstü](docs/screenshots/m54/matches-1440.png) · [Tablet](docs/screenshots/m54/matches-768.png) · [Mobil](docs/screenshots/m54/matches-390.png)

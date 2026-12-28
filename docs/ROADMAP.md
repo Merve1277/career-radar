@@ -1,5 +1,9 @@
 # Uygulama yol haritası
 
+> **M5.4** — Kişiselleştirilmiş karşılaştırma mevcut kaynaklarla çalışır. İlave kaynaklar için ayrı izin gerekir.
+
+> **M5.0.2** — [M5.0.2 yerel Jobicy kataloğu](LOCAL_LIVE_CATALOG.md) uygulandı. Genel yayın ve otomatik takip ayrıca onay gerektirir.
+
 Her aşama tek geliştiricinin bağımsız doğrulayabileceği bir teslimdir. Süre tahminleri yerine çıkış ölçütleri kullanılır. İlk aşama kullanıcı onayından sonra başlar.
 
 ## M1 — Tekrarlanabilir geliştirme ortamı
@@ -16,7 +20,7 @@ Java ve Spring Boot için uyumlu desteklenen sürümleri seç ve sabitle. Maven 
 
 **M2.3 — Zamanlama ve dayanıklılık.** Varsayılan kapalı Spring Scheduler, izinli sentetik kaynaklar, PostgreSQL lease/fencing ve kesinti kurtarma, sınırlı üstel retry/jitter, kalıcı UTC attempt bütçesi, Retry-After gecikmesi, durum/süre/sayaç geçmişi ve JSON operasyon günlükleri. Gerçek API istekleri bu teslimde kapalı kalır. [İşletim kılavuzu](INGESTION_OPERATIONS.md) yapılandırma ve güvenli müdahale kurallarını içerir.
 
-M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıyı ve tekilleştirmeyi kur. Bu sırada [kaynak entegrasyon planındaki](SOURCE_INTEGRATION_PLAN.md) izin ve pilot kriterlerini uygula. Jooble Türkiye birinci, Remotive ikinci canlı adaydır. Anahtar ve izin teyidi sonrasında ilk izinli API pilotunu başlat. Bekleme sırasında sentetik fixture testleri bağımsız ilerleyebilir. Jooble sonuçları tam katalog kabul edilmez; sorguda görünmeme kapanışa yol açmaz.
+M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıyı ve tekilleştirmeyi kur. Bu sırada [kaynak entegrasyon planındaki](SOURCE_INTEGRATION_PLAN.md) izin ve pilot kriterlerini uygula. Güncel öncelikler M5.0 matrisindedir. Anahtar ve izin teyidi sonrasında ilk izinli API pilotunu başlat. Bekleme sırasında sentetik fixture testleri bağımsız ilerleyebilir. Jooble sonuçları tam katalog kabul edilmez; sorguda görünmeme kapanışa yol açmaz.
 
 **Kabul** — Gerçek izole PostgreSQL test veritabanı üzerinde her biri 10 kayıt içeren iki kaynakta üç ortak ilan 17 sonuç verir. İkinci tarama sayıyı değiştirmez. Farklı başvuru kimlikleri korunur. İki eşzamanlı tetiklemeden biri kilidi alır. Eksik sayfa ilan kapatmaz. Tam liste kaynaklarında iki başarılı taramada kaybolan kayıt pasifleşir. Jooble sorgusunda görünmeme ilanı kapatmaz. M2.1’de sentetik hata kodları (RATE_LIMITED, ACCESS_DENIED, TIMEOUT) üzerinden güvenli çalışma sonucu test edilir. M2.2’de sahte HTTP sunucusuyla gerçek HTTP 429, 403, başarı, boş/bozuk yanıt, ağ hatası ve zaman aşımı doğrulanır. M2.3 otomatik retry sınırını, kota tükenmesini, süre dolması sonrası eski worker’ın yazamamasını, kesinti kurtarmayı ve gerçek Spring Scheduler çalışmasını sentetik testlerle doğrular.
 
@@ -48,13 +52,37 @@ M2 genelinde katalog şemasını, iki yerel adaptör örneğini, zamanlayıcıy�
 
 **Kabul** — İki test hesabı birbirinin verisini okuyamaz veya değiştiremez. Eksik CSRF belirteci 403 döndürür. Aynı katalog ilanı için yinelenen POST 409 döner ve tek takip kalır. Kapanan ilan takipte kalır. Silinen hesabın oturumu geçersizdir, kişisel satır sayısı sıfırdır. Ortak katalog korunur. Kullanıcı doğrulanmamış bir dış ilan URL'sini elle ekleyip durumunu güncelleyebilir; başka kullanıcı erişemez. API verisi için izinli olmayan içerik saklanmaz.
 
-## M5 — Eşleşme ve bildirim
+## M5.0 — Gerçek iş ilanı verisi entegrasyonu
 
-Puanlamayı, açıklamaları ve zamanlanmış bildirim taramasını tamamla.
+[Hazırlık, izin matrisi ve ilk pilot](LIVE_SOURCE_READINESS.md). [Jobicy pilotu](JOBICY_PILOT.md) tamamlandı. Jooble erişimi onay bekliyor. Jooble TR için en fazla üç sorgu, 30 sonuç, tek UTC günü ve sıfır kalıcı ilan içeriği hedeflenir. Jooble çağrı sayısı sıfırdır. Sağlayıcının alan, gösterim, saklama ve yeniden inceleme şartlarını ayrı kaydet. İzin yoksa demo ile manuel takip çalışmaya devam eder.
 
-**Kabul** — Birim testleri boş tercih, eksik alan, 64 puanlık mimari örneği ve 69/70 sınırını kapsar. Ortak becerisi olmayan, bildirimleri kapatan veya ilan yayımlandıktan sonra katılan üyeye bildirim gitmez. Aynı iş yeniden çalışınca tek bildirim kalır. Normal yükte uygun ilan 20 dakika içinde görünür.
+**Kabul** — Yenilenmiş anahtarın güvenli sürümü ve iptal teyidi, pilot hakkı, kalıcı üç deneme tavanı, açık kullanıcı onayı, gerçek yanıtta doğrulama, atıf ve kalite raporu gerekir. Kişisel kayıtlarla demo ve canlı ilanları karıştırma. Kamuya gösterim ve arşiv için ayrıca izin gerekir.
 
-## M6 — Pilot ve canlıya geçiş
+## M5.1 — Otomatik izleme ve uygulama içi bildirimler
+
+[Yerel Jobicy işletimi](JOBICY_MONITORING.md) ve kullanıcı tercihleri uygulandı. Sürekli izleme için kapalı varsayılan, güvenli kilit kurtarma, istek bütçesi, kaynak durumu ve hesap bazlı tekilleştirme korunur. Daha uzun süreli erişilebilirlik ve tazelik ölçümü ayrı onay ister.
+
+## M5.2 — Türkiye kapsamı ve yetkili kaynak araştırması
+
+[Türkiye kaynak stratejisi](TURKIYE_SOURCE_STRATEGY.md) izin matrisini, üç görüşme adayını ve kamu modelini içerir. Jobicy iki tura yayılan sınırlı sayfalama kullanır.
+
+Öncelik Türkiye’deki teknoloji şirketleri, bankalar, kamu personel alımları, savunma sanayii, staj ve yeni mezun programlarıdır. Önce doğrudan işveren akışları, resmî API ve lisanslı duyuru kanallarını incele. Erişim, önbellek, kalıcı saklama, gösterim, bildirim, atıf, maliyet ve iptal koşullarını kaynak bazında kanıtla. Yazılı izin gerekenleri ayrı tut. Araştırma canlı erişim onayı değildir.
+
+## M5.3 — Türkiye için kişisel kariyer yönetimi
+
+Mevcut takip panosu, liste ve takvim ortak kayıtları kullanır. Kamu, banka, savunma ve özel sektör alımlarında koşullar, kesin kapanış saati, sınav ve görüşmeler kullanıcı tarafından girilir. Hesaba özel uygulama içi hatırlatmalar, [aktarım şartnamesi](AUTHORIZED_FEED_ONBOARDING.md) ve [izin talebi taslakları](PERMISSION_REQUESTS.md) bu aşamadadır.
+
+### İzne bağlı paralel kaynak çalışması
+
+İzinli ikinci kaynağı izole pilot, kapanış doğrulaması ve tekrarlı çalışma ölçümleriyle değerlendir. Türkiye kapsamını kıdem, staj, şehir ve kaynak bazında ölç.
+
+## M5.4 — Kişiselleştirilmiş eşleştirme
+
+[Sana Özel](MATCHING.md) hesap içi, deterministik karşılaştırma ve seçime bağlı ilgili ilan bildirimlerini kapsar. Otomatik ve elle eklenen fırsatlar ile kişisel demo kayıtları ayrıdır. Eksik bilgiler doğrulamaya bırakılır. Yeni canlı sağlayıcı, haricî model ve otomatik başvuru kapsam dışıdır.
+
+## M6 — Üretime dağıtım
+
+Ayrı onay gerekir. M5.0 pilot kararı üretim veya genel kayıt yetkisi vermez.
 
 **Demo kabulü** — Beş kişilik kullanılabilirlik testinde ürün belgesindeki hedef karşılanır. 2 CPU ve 4 GB RAM referans ortamında 10.000 sentetik ilanla 10 eşzamanlı okuyucunun 5 dakikalık arama testinde p95 hedefi 500 ms altıdır. Sonuçları ve test verisini kaydet. Bunlar henüz ölçülmemiş hedeflerdir.
 
@@ -64,7 +92,7 @@ Puanlamayı, açıklamaları ve zamanlanmış bildirim taramasını tamamla.
 
 | Konu | Karar zamanı | Güvenli varsayım |
 |---|---|---|
-| Türkiye’ye uygun ilan hacmi ve kullanım hakları | M2 pilot, M6 doğrulama | Jooble öncelikli; Remotive ikinci. İzin yoksa rehber, manuel takip ve etiketli demo sürdürülür |
+| Türkiye’ye uygun ilan hacmi ve kullanım hakları | M5.0 pilot, M6 doğrulama | Jobicy pilotu sınırlı, işveren izinli Türkiye kanalları sonraki aday. İzin yoksa rehber, manuel takip ve etiketli demo sürdürülür |
 | Aynı pozisyonun farklı URL’lerle yayımlanması | M2 | Yanlış birleştirmeyi azaltmak için ayrı göster |
 | Üretim OIDC sağlayıcısı ve barındırma maliyeti | Canlı öncesi | Tek sağlayıcı, tek sunucu. Kesintisiz hizmet garantisi yok |
 | Saklama, yedekler, yurt dışı aktarım ve silme | Gerçek kullanıcı verisi alınmadan | Sentetik hesaplarla test et |

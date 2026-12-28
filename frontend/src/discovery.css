@@ -9,9 +9,10 @@
   border-radius: 10px;
   background: #fffefa;
 }
-.discovery form:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.query-label { display:block; font-size:14px; font-weight:600; margin-bottom:6px; }
+.discovery input:focus-visible { outline: 3px solid #523987; outline-offset: 1px; border-radius: 4px; }
 .discovery svg { flex: none; }
-.discovery input { min-width: 0; flex: 1; min-height: 44px; outline: none; }
+.discovery input { min-width: 0; flex: 1; min-height: 44px; }
 .discovery input::placeholder { color: var(--muted); opacity: 1; }
 .discovery form button { background: var(--plum); color: #fffefa; padding-inline: 32px; border: 0; }
 .discovery form button:hover { background: var(--ink); }
@@ -90,3 +91,13 @@
   .listing-top { grid-template-columns: 1fr auto; }
   .studio { display: none; }
 }
+.catalog-switch { display:inline-flex; padding:4px; border-radius:14px; background:#ede7f7; margin:18px 0 10px; }
+.discovery .catalog-switch button { font-size:15px; min-height:44px; padding:8px 16px; color:var(--plum); border:0; background:transparent; border-radius:11px; }
+.discovery .catalog-switch [aria-pressed=true] { color:white; background:var(--plum); }
+.catalog-note { margin:0 0 22px; font-size:15px; line-height:1.5; color:var(--muted); }
+@media(max-width:400px){.discovery .catalog-switch button{font-size:14px; padding-inline:10px}}
+.discovery :is(a,button,select,input):focus-visible { outline: 3px solid #523987; outline-offset: 3px; }
+.discovery :is(a,button,select,input) { scroll-margin-block: 92px 24px; }
+.listing-top > div { min-width:0; }
+.listing h3, .listing .company { overflow-wrap:anywhere; }
+@media(max-width:720px) { .discovery select, .discovery input { font-size:16px; } }

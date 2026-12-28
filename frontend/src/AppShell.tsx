@@ -1,8 +1,11 @@
 import { BookmarkIcon } from './Bookmark'
 import { useIdentity } from './useIdentity'
-import { useRef, useState } from 'react'
+import { unreadCount } from './monitoringApi'
+import { useEffect, useRef, useState } from 'react'
 
 const paths = {
+  target: 'M12 2a10 10 0 1 0 10 10 M12 7a5 5 0 1 0 5 5 M12 12l9-9 M17 3h4v4',
+  bell: 'M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
   board: 'M3 4h18v16H3z M9 4v16 M15 4v16 M3 10h6 M9 15h6 M15 12h6',
   account: 'M17 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M3 22a9 8 0 0 1 18 0',
   external: 'M14 3h7v7 M21 3L10 14 M10 5H4v15h15v-6',
@@ -27,7 +30,25 @@ export function Icon({ name }: { name: keyof typeof paths }) {
 function IdentityLink({ current }: { current: string }) {
   const { state } = useIdentity(false)
   const signedIn = typeof state === 'object' && state.session.authenticated
+  const [unread,count] = useState<number>()
+  useEffect(() => {
+    count(undefined)
+    if (!signedIn) return
+    const controller = new AbortController()
+    const load = () => {
+      if (!document.hidden) unreadCount(controller.signal).then(data => {
+        if (!controller.signal.aborted) count(data)
+      }).catch(() => { if (!controller.signal.aborted) count(undefined) })
+    }
+    load()
+    const timer = setInterval(load,60000)
+    window.addEventListener('inbox-change',load)
+    return () => { clearInterval(timer); controller.abort(); window.removeEventListener('inbox-change',load) }
+  },[signedIn])
   return <>
+    {signedIn && <a href="/matches" aria-current={current==='matches'?'page':undefined}><Icon name="target" />Sana Özel</a>}
+    {signedIn && unread !== undefined && <a href="/notifications" aria-current={current === 'notifications' ? 'page' : undefined}>
+      <Icon name="bell" />Bildirimler{unread>0 && <span aria-label={unread+' okunmamış'}>({unread})</span>}</a>}
     {signedIn && <a href="/saved-jobs" aria-current={current === 'saved-jobs' ? 'page' : undefined}>
       <BookmarkIcon />Kaydedilen ilanlar</a>}
     {signedIn && <a href="/applications" aria-current={current === 'applications' ? 'page' : undefined}>
@@ -42,7 +63,7 @@ const sections = [
   ['sources', 'sources', 'Kaynak rehberi'],
 ] as const
 
-export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sources' | 'account' | 'saved-jobs' | 'applications' }) {
+export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sources' | 'account' | 'saved-jobs' | 'applications' | 'notifications' | 'matches' }) {
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   return <header className="rail" onKeyDown={event => {
@@ -64,7 +85,7 @@ export function Navigation({ current }: { current: 'dashboard' | 'jobs' | 'sourc
 export const cityNames: Record<string, string> = { '06': 'Ankara', '34': 'İstanbul', '35': 'İzmir' }
 export const modes = { HYBRID: 'Hibrit', REMOTE: 'Uzaktan', ONSITE: 'Ofiste' }
 export const levels = { INTERN: 'Staj', NEW_GRAD: 'Yeni mezun', JUNIOR: 'Junior' }
-export const sourceNames: Record<string, string> = { DEMO_JSON: 'Demo JSON', DEMO_FEED: 'Demo Feed' }
+export const sourceNames: Record<string, string> = { JOBICY: 'Jobicy', DEMO_JSON: 'Demo JSON', DEMO_FEED: 'Demo Feed' }
 const date = new Intl.DateTimeFormat('tr-TR', {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul',
 })

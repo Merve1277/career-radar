@@ -1,3 +1,5 @@
+import Matches from './Matches'
+import Notifications from './Notifications'
 import Applications from './Applications'
 import SavedJobs from './SavedJobs'
 import Profile from "./Profile"
@@ -14,6 +16,8 @@ import './index.css'
 
 function Page() {
   const path = location.pathname
+  if (path === '/matches') return <Matches />
+  if (path === '/notifications') return <Notifications />
   if (path === '/login') return <Login />
   if (path === '/applications') return <Applications />
   if (path === '/saved-jobs') return <SavedJobs />

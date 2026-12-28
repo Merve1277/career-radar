@@ -135,7 +135,7 @@ public final class JoobleSearchAdapter implements JobSearchAdapter {
         return clean;
     }
 
-    private String validateLink(String value) {
+    static String validateLink(String value) {
         if (value == null || value.length() > 2048) {
             throw new IllegalArgumentException("INVALID_LINK");
         }

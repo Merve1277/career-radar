@@ -39,11 +39,14 @@ class IdentitySecurity {
                 .authorizeHttpRequests(r -> r
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/favicon.ico",
-                                "/dashboard", "/jobs", "/jobs/*", "/sources", "/login", "/account", "/profile", "/saved-jobs", "/applications",
+                                "/dashboard", "/jobs", "/jobs/*", "/sources", "/login", "/account", "/profile", "/saved-jobs", "/applications", "/notifications", "/matches",
                                 "/actuator/health/readiness", "/actuator/health/liveness",
                                 "/api/v1/session", "/api/v1/auth/login", "/api/v1/dashboard",
-                                "/api/v1/jobs", "/api/v1/jobs/*", "/api/v1/source-directory",
+                                "/api/v1/monitoring", "/api/v1/jobs", "/api/v1/jobs/*", "/api/v1/source-directory",
                                 "/oauth2/authorization/career", "/login/oauth2/code/career").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/me/notifications", "/api/v1/me/notifications/unread").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/me/notifications/preferences",
+                                "/api/v1/me/notifications/*/read").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/me/applications", "/api/v1/me/applications/*",
                                 "/api/v1/me/applications/seed/*").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/me/applications").authenticated()
@@ -53,7 +56,7 @@ class IdentitySecurity {
                         .requestMatchers(HttpMethod.GET, "/api/v1/me/saved-jobs", "/api/v1/me/saved-jobs/status").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/me/saved-jobs/*").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/me/saved-jobs/*").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/me", "/api/v1/me/profile").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/me/matches", "/api/v1/me", "/api/v1/me/profile").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/me/profile").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
                         .anyRequest().denyAll());

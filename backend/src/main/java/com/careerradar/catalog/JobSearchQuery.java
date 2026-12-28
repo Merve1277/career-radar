@@ -16,25 +16,29 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class JobSearchQuery {
-    private final SourceRegistry registry;
+    private final LocalCatalog registry;
     private final NamedParameterJdbcTemplate jdbc;
 
-    JobSearchQuery(SourceRegistry registry, NamedParameterJdbcTemplate jdbc) {
+    JobSearchQuery(LocalCatalog registry, NamedParameterJdbcTemplate jdbc) {
         this.registry = registry;
         this.jdbc = jdbc;
     }
 
     record Item(UUID id, String title, String company, String cityCode, JobLevel level,
                 EmploymentType employmentType, WorkMode workMode, List<String> skills,
-                Instant firstPublishedAt, Instant lastSeenAt, String sourceCode, boolean isDemo) {}
-    record Page(List<Item> items, int page, int size, long totalItems, long totalPages, boolean hasNext) {}
+                Instant firstPublishedAt, Instant lastSeenAt, String sourceCode, boolean isDemo,
+                @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String applyUrl, String region, String eligibility, String sourceLevels, String sourceTypes, Instant verifiedAt) {}
+    record Page(List<Item> items, int page, int size, long totalItems, long totalPages, boolean hasNext, boolean liveEnabled) {}
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Page search(JobFilters filters) {
-        var allowed = registry.findAll().stream().filter(VisibleJobs::permits).map(JobSource::code).toList();
-        if (allowed.isEmpty()) return new Page(List.of(), filters.page(), filters.size(), 0, 0, false);
+        var allowed = registry.allowed();
+        if (allowed.isEmpty()) return new Page(List.of(), filters.page(), filters.size(), 0, 0, false, registry.enabled);
         var params = new MapSqlParameterSource("allowed", allowed);
-        var where = new StringBuilder(" FROM visible WHERE true");
+        var where = new StringBuilder(" FROM visible WHERE is_demo = :demo");
+        params.addValue("demo", filters.view() == null ? !registry.enabled : filters.view() == JobFilters.View.DEMO);
+        equal(where, params, "code", filters.source());
+        equal(where, params, "eligibility", filters.eligibility());
         if (!filters.q().isEmpty()) {
             where.append("""
                      AND (strpos(translate(normalized_title, 'ı', 'i'), :q) > 0
@@ -65,7 +69,7 @@ class JobSearchQuery {
         }
         long pages = (total + filters.size() - 1) / filters.size();
         var items = hits.stream().map(Hit::item).toList();
-        return new Page(items, filters.page(), filters.size(), total, pages, filters.page() + 1L < pages);
+        return new Page(items, filters.page(), filters.size(), total, pages, filters.page() + 1L < pages, registry.enabled);
     }
 
     record Detail(Item job, String description, String requirements, List<Attribution> sources) {}
@@ -73,12 +77,12 @@ class JobSearchQuery {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Optional<Detail> detail(UUID id) {
-        var allowed = registry.findAll().stream().filter(VisibleJobs::permits).map(JobSource::code).toList();
+        var allowed = registry.allowed();
         if (allowed.isEmpty()) return Optional.empty();
         var params = new MapSqlParameterSource("allowed", allowed).addValue("id", id);
         var sources = jdbc.query("""
                 SELECT s.code, s.name, l.last_seen_at FROM listings l JOIN sources s ON s.id = l.source_id
-                WHERE l.job_id = :id AND l.is_demo AND l.active AND s.code IN (:allowed)
+                WHERE l.job_id = :id AND l.active AND s.code IN (:allowed)
                   AND (l.expires_at IS NULL OR l.expires_at > CURRENT_TIMESTAMP)
                 ORDER BY l.last_seen_at DESC, l.id DESC
                 """, params, (r, i) -> new Attribution(r.getString("code"), r.getString("name"),
@@ -96,7 +100,9 @@ class JobSearchQuery {
                 value(JobLevel.class, r.getString("level")), value(EmploymentType.class, r.getString("employment_type")),
                 value(WorkMode.class, r.getString("work_mode")), Arrays.asList((String[]) r.getArray("skills").getArray()),
                 r.getTimestamp("first_published_at").toInstant(), r.getTimestamp("last_seen_at").toInstant(),
-                r.getString("code"), true);
+                r.getString("code"), r.getBoolean("is_demo"), r.getString("apply_url"),
+                r.getString("region"), r.getString("eligibility"), r.getString("source_levels"),
+                r.getString("source_types"), r.getTimestamp("verified_at") == null ? null : r.getTimestamp("verified_at").toInstant());
     }
 
     private static void equal(StringBuilder sql, MapSqlParameterSource params, String column, Object value) {

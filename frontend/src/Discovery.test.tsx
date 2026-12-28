@@ -71,3 +71,17 @@ it.each(['?page=1e2', '?size=0x10', '?page=1&page=2', '?size=', '?size=51', '?pa
     await expect(searchJobs(parseFilters(search), new AbortController().signal)).rejects.toThrow(RangeError)
     expect(fetch).not.toHaveBeenCalled()
   })
+
+it('keeps real catalog filters in links and shows source and eligibility without inventing a city', async () => {
+  const filters = parseFilters('?view=REAL&eligibility=UNCONFIRMED&source=JOBICY&page=2')
+  expect(parseFilters(queryString(filters))).toEqual(filters)
+  const job = { ...page.items[0], title: 'Developer', company: 'Example', cityCode: null,
+    sourceCode: 'JOBICY', isDemo: false, eligibility: 'UNCONFIRMED' as const, workMode: 'REMOTE' as const }
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ...page, items: [job] })))
+  const data = await searchJobs(filters, new AbortController().signal)
+  const html = renderToStaticMarkup(<JobCard job={data.items[0]} search={'?' + queryString(filters)} />)
+  expect(html).toContain('Türkiye teyitsiz')
+  expect(html).toContain('Jobicy')
+  expect(html).toContain('view=REAL')
+  expect(html).not.toContain('Şehir belirtilmemiş')
+})

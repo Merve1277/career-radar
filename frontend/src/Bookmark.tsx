@@ -71,7 +71,7 @@ export function Bookmark({ job, detail = false, remove }: {
   const action = pending ? 'Bekleniyor' : state === 'error' && !remove ? 'Kaydı kontrol et' : label
   return <div className="bookmark-wrap">
     <button type="button" className="bookmark" disabled={pending} aria-label={action + ' · ' + title}
-      title={action} data-saved={saved} onClick={() => void toggle()}>
+      title={action} aria-pressed={saved} data-saved={saved} onClick={() => void toggle()}>
       {pending ? '…' : state === 'error' ? '↻' : <BookmarkIcon filled={saved} />}
       {detail && (saved && !pending ? 'Kaydedildi' : action)}
     </button>

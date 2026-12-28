@@ -1,5 +1,7 @@
 # Kaynak entegrasyon planı
 
+> **22 Aralık 2026 · M5.0** — [Güncel izin matrisi ve pilot sınırları](LIVE_SOURCE_READINESS.md) aşağıdaki erken planların önündedir. Canlı istek yetkisi yoktur. İlk pilot için öneri, ayrı onaydan sonra toplam en fazla üç çağrıdır. İki haftalık ölçüm sonraki bir değerlendirmedir.
+
 19 Aralık 2026 revizyonu için [kaynak envanteri](JOB_SOURCES.md). MVP önceliği Türkiye odaklı en az bir izinli canlı iş API'si, resmi kaynak rehberi, manuel başvuru takibi ve açıkça etiketli test verisidir. Canlı kaynak aktivasyonu koşullara bağlıdır. Kullanıcının onayından sonra başvuru ve koşul teyidi yapılabilir.
 
 | Öncelik | Aday | Neden | Aktivasyon engeli |
@@ -88,3 +90,7 @@ V3 migration, JOB_SOURCES.md içindeki 33 kaynağı resmi ad, kategori, URL, ara
 - M3: Rehber bağlantıları resmi hedefe gider, demo ilanlarla karışmaz. İzinli ilk API için anonim ilan görüntüleme, kaynak URL ve atıf, kota sınırı ve log maskeleme testi geçer.
 - M4: Kullanıcı dış ilan URL'sini elle kaydeder, başvuru durumunu günceller, başka hesabın kayıtlarına erişemez.
 - M6: Canlı kaynak için izin kaydı, güvenli okuma sözleşme testi, kaynak türüne uygun sorgu veya tam tarama testi ve silme testi, pilot hacim ölçümü; en az iki bağımsız izinli kaynak olmadan çok kaynaklı canlı sürüm iddiası yapılmaz.
+
+M5.2 için [Türkiye kaynak stratejisi ve izin matrisi](TURKIYE_SOURCE_STRATEGY.md) geçerlidir. Adaylar ayrıca onaylanana kadar kapalıdır.
+
+M5.3 kapsamında [CSV, JSON ve ATS kabul şartları](AUTHORIZED_FEED_ONBOARDING.md) ile [üç izin taslağı](PERMISSION_REQUESTS.md) hazırlandı. Manuel takip otomatik veri alma izni sağlamaz.

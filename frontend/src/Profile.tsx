@@ -8,9 +8,9 @@ import './profile.css'
 const education = { HIGH_SCHOOL: 'Lise', ASSOCIATE: 'Ön lisans', BACHELOR: 'Lisans', MASTER: 'Yüksek lisans', DOCTORATE: 'Doktora' }
 const cities = 'Adana Adıyaman Afyonkarahisar Ağrı Amasya Ankara Antalya Artvin Aydın Balıkesir Bilecik Bingöl Bitlis Bolu Burdur Bursa Çanakkale Çankırı Çorum Denizli Diyarbakır Edirne Elazığ Erzincan Erzurum Eskişehir Gaziantep Giresun Gümüşhane Hakkâri Hatay Isparta Mersin İstanbul İzmir Kars Kastamonu Kayseri Kırklareli Kırşehir Kocaeli Konya Kütahya Malatya Manisa Kahramanmaraş Mardin Muğla Muş Nevşehir Niğde Ordu Rize Sakarya Samsun Siirt Sinop Sivas Tekirdağ Tokat Trabzon Tunceli Şanlıurfa Uşak Van Yozgat Zonguldak Aksaray Bayburt Karaman Kırıkkale Batman Şırnak Bartın Ardahan Iğdır Yalova Karabük Kilis Osmaniye Düzce'.split(' ')
 const cityOptions = cities.map((name, i) => [String(i + 1).padStart(2, '0'), name]).sort((a,b) => a[1].localeCompare(b[1], 'tr'))
-const tagFields = ['skills', 'roles', 'industries'] as const
+const tagFields = ['skills', 'roles', 'industries', 'languageExams', 'qualificationCodes'] as const
 type TagField = typeof tagFields[number]
-const emptyInputs = { skills: '', roles: '', industries: '' }
+const emptyInputs = { skills: '', roles: '', industries: '', languageExams:'', qualificationCodes:'' }
 
 export default function Profile() {
   const timeout = useRef(0)
@@ -99,6 +99,11 @@ export default function Profile() {
   async function save(event: FormEvent) {
     event.preventDefault()
     if (!draft || !dirty || status !== 'ready') return
+    if (draft.kpssScore && (!/^[0-9]{1,3}([.,][0-9]{1,10})?$/.test(draft.kpssScore) ||
+        Number(draft.kpssScore.replace(',','.'))>100)) {
+      setMessage('KPSS puanı 0 ile 100 arasında olmalı.')
+      return
+    }
     setStatus('saving')
     setMessage('')
     try {
@@ -164,6 +169,18 @@ export default function Profile() {
                 <option value="">Belirtilmedi</option>{Object.entries(education).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label>
               <label>Deneyim seviyesi<select value={draft.experience} onChange={e => change({experience:e.target.value})}>
                 <option value="">Belirtilmedi</option>{Object.entries(levels).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            </div></section>
+            <section><h2>Diploma ve sınavlar</h2><div className="profile-fields">
+              <label className="wide">Mezun olunan bölüm<input maxLength={160} value={draft.degree}
+                onChange={e=>change({degree:e.target.value})}/></label>
+              <label>KPSS puan türü<input maxLength={32} placeholder="Örn. P3" value={draft.kpssType}
+                onChange={e=>change({kpssType:e.target.value})}/></label>
+              <label>KPSS yılı<input inputMode="numeric" pattern="[2-9][0-9]{3}" maxLength={4}
+                value={draft.kpssYear} onChange={e=>change({kpssYear:e.target.value})}/></label>
+              <label>KPSS puanı <small>0–100</small><input inputMode="decimal" maxLength={14}
+                value={draft.kpssScore} onChange={e=>change({kpssScore:e.target.value})}/></label>
+              {tags('languageExams','Dil sınavları','Sınav, dil, yıl ve sonuç')}
+              {tags('qualificationCodes','Nitelik kodları','Her kodu ayrı ekle')}
             </div></section>
             <section><h2>Teknik beceriler</h2>{tags('skills','Beceriler','Örn. Java')}</section>
             <section><h2>Kariyer tercihleri</h2><div className="profile-fields">
