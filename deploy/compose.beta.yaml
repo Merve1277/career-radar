@@ -1,0 +1,83 @@
+name: careerradar-beta
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: careerradar_admin
+      POSTGRES_PASSWORD: ${PG_SUPER_PASSWORD:?Set a database admin password}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?Set a separate Keycloak database password}
+      APP_DB_PASSWORD: ${DB_PASSWORD:?Set an application database password}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./init-keycloak-db.sh:/docker-entrypoint-initdb.d/20-keycloak.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U careerradar_admin -d postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.3
+    restart: unless-stopped
+    command: start
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?Set a separate Keycloak database password}
+      KC_HOSTNAME: https://${AUTH_DOMAIN:?Set auth domain}
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: 'true'
+      KC_HEALTH_ENABLED: 'true'
+      KC_METRICS_ENABLED: 'false'
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-}
+    volumes:
+      - ../dev/oidc/themes:/opt/keycloak/themes:ro
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [internal]
+  app:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: beta
+      DB_URL: jdbc:postgresql://db:5432/careerradar
+      DB_USERNAME: careerradar
+      DB_PASSWORD: ${DB_PASSWORD:?Set a unique database password}
+      OIDC_ISSUER: https://${AUTH_DOMAIN:?Set auth domain}/realms/careerradar
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Set client ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Set confidential client secret}
+      APP_DOMAIN: ${APP_DOMAIN:?Set app domain}
+      CAREERRADAR_JOBICY_ENABLED: 'false'
+      CAREERRADAR_INGESTION_SCHEDULER_ENABLED: 'false'
+      CAREERRADAR_JOOBLE_ENABLED: 'false'
+    depends_on:
+      db: {condition: service_healthy}
+      keycloak: {condition: service_started}
+    networks: [internal]
+  proxy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set app domain}
+      AUTH_DOMAIN: ${AUTH_DOMAIN:?Set auth domain}
+    ports: ['${BIND_ADDRESS:-127.0.0.1}:80:80', '${BIND_ADDRESS:-127.0.0.1}:443:443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app: {condition: service_started}
+      keycloak: {condition: service_started}
+    networks: [internal]
+networks:
+  internal: {}
+volumes:
+  db_data: {}
+  caddy_data: {}
+  caddy_config: {}

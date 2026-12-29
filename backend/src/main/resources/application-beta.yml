@@ -1,0 +1,31 @@
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: lax
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          career:
+            client-id: ${OIDC_CLIENT_ID}
+            client-secret: ${OIDC_CLIENT_SECRET}
+            client-authentication-method: client_secret_basic
+            authorization-grant-type: authorization_code
+            redirect-uri: https://${APP_DOMAIN}/login/oauth2/code/career
+            scope: openid
+        provider:
+          career:
+            issuer-uri: ${OIDC_ISSUER}
+careerradar:
+  ingestion:
+    scheduler:
+      enabled: false
+  jobicy:
+    enabled: false
+  jooble:
+    enabled: false

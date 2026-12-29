@@ -234,3 +234,7 @@ Oturum açın, /profile üzerinde tercih ve becerilerinizi kaydedin. /matches ü
 Bildirimler sayfasında yerel katalog mevcutsa yeni ilanları açtıktan sonra Yalnızca ilgili fırsatlar seçilebilir. Filtre takvim hatırlatmalarını değiştirmez. Canlı eşitleme varsayılan olarak kapalı kalır.
 
 [Karşılaştırma kuralları ve örnekler](docs/MATCHING.md) · [Masaüstü](docs/screenshots/m54/matches-1440.png) · [Tablet](docs/screenshots/m54/matches-768.png) · [Mobil](docs/screenshots/m54/matches-390.png)
+
+## M6.1 private beta preparation
+
+[Deployment runbook](docs/PRODUCTION_RUNBOOK.md), [readiness report](docs/PRODUCTION_READINESS.md) and [zero-cost hosting comparison](docs/HOSTING_COMPARISON.md) describe the proposed private beta. The budget is strictly $0; no paid trial, billable resource or domain is authorized. `docker compose --env-file deploy/private.env.example -f deploy/compose.beta.yaml config -q` checks syntax with placeholder values and defaults the proxy to loopback. It does not start the stack. Real values belong in an untracked `deploy/private.env` with mode 0600. Backend verification uses `./mvnw -B clean verify` with a separate PostgreSQL test database; frontend verification uses `npm run typecheck`, `npm test` and `npm run build`. Do not deploy until the readiness gates have been exercised and approved.

@@ -81,6 +81,7 @@ Mevcut takip panosu, liste ve takvim ortak kayıtları kullanır. Kamu, banka, s
 [Sana Özel](MATCHING.md) hesap içi, deterministik karşılaştırma ve seçime bağlı ilgili ilan bildirimlerini kapsar. Otomatik ve elle eklenen fırsatlar ile kişisel demo kayıtları ayrıdır. Eksik bilgiler doğrulamaya bırakılır. Yeni canlı sağlayıcı, haricî model ve otomatik başvuru kapsam dışıdır.
 
 ## M6 — Üretime dağıtım
+M6.1 hazırlığı için [dağıtım kılavuzu](PRODUCTION_RUNBOOK.md), [hazırlık raporu](PRODUCTION_READINESS.md) ve [maliyet karşılaştırması](HOSTING_COMPARISON.md) oluşturuldu. Dağıtım ve beta kullanıcısı açma ayrı onay gerektirir.
 
 Ayrı onay gerekir. M5.0 pilot kararı üretim veya genel kayıt yetkisi vermez.
 
