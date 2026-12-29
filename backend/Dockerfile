@@ -9,10 +9,9 @@ FROM eclipse-temurin:17-jdk AS builder
 WORKDIR /build
 COPY backend/.mvn .mvn
 COPY backend/mvnw backend/pom.xml ./
-RUN chmod +x mvnw && ./mvnw -B dependency:go-offline
 COPY backend/src src
 COPY --from=frontend /build/dist/ src/main/resources/static/
-RUN ./mvnw -B -DskipTests package
+RUN chmod +x mvnw && ./mvnw -B -DskipTests package
 
 FROM eclipse-temurin:17-jre
 WORKDIR /app

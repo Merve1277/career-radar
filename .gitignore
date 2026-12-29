@@ -24,3 +24,5 @@ pgdata/
 .idea/
 *.iml
 .DS_Store
+/deploy/private.env
+/deploy/backups/
